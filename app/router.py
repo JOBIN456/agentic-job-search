@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Request, Form, UploadFile, File, HTTPException, Depends
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 from database import get_db, user_data_save
 from models import User, CandidateProfile
@@ -62,6 +63,32 @@ def chat_page(request: Request, user: User = Depends(require_user)):
             "user": user
         }
     )
+
+
+@router_frontend.get("/api/user/profile")
+def get_logged_in_user_profile(
+    user: User = Depends(require_user),
+    db: Session = Depends(get_db)
+):
+    profile = (
+        db.query(CandidateProfile)
+        .filter(
+            or_(
+                CandidateProfile.full_name.ilike(f"%{user.username}%"),
+                CandidateProfile.email.ilike(f"{user.username}%")
+            )
+        )
+        .order_by(CandidateProfile.id.desc())
+        .first()
+    )
+
+    return {
+        "success": True,
+        "username": user.username,
+        "full_name": profile.full_name if profile else None,
+        "location": profile.location if profile else None,
+        "job_title": profile.job_title if profile else None,
+    }
 
 @router_frontend.post("/submit_cv")
 async def submit_cv(

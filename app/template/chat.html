@@ -1437,8 +1437,8 @@
                     <div class="cv-card-left">
                         <div class="cv-badge-icon">📄</div>
                         <div class="cv-card-meta">
-                            <div class="cv-card-title">Candidate Profile</div>
-                            <div class="cv-card-sub">CV Upload Active</div>
+                            <div class="cv-card-title" id="profileUsername">{{ user.username if user else "Candidate Profile" }}</div>
+                            <div class="cv-card-sub" id="profileJobLocation">Loading profile...</div>
                         </div>
                     </div>
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -1927,6 +1927,35 @@
 
         newChatBtn.addEventListener('click', clearConversation);
         clearChatBtn.addEventListener('click', clearConversation);
+
+        // Fetch logged-in user's location and job_title
+        window.currentUserProfile = null;
+
+        async function loadUserProfile() {
+            const usernameEl = document.getElementById('profileUsername');
+            const jobLocationEl = document.getElementById('profileJobLocation');
+            try {
+                const res = await fetch('/api/user/profile');
+                if (!res.ok) {
+                    if (jobLocationEl) jobLocationEl.textContent = 'CV Upload Active';
+                    return;
+                }
+                const data = await res.json();
+                window.currentUserProfile = data;
+
+                if (usernameEl && data.username) {
+                    usernameEl.textContent = data.full_name || data.username;
+                }
+                if (jobLocationEl) {
+                    const parts = [data.job_title, data.location].filter(Boolean);
+                    jobLocationEl.textContent = parts.length ? parts.join(' • ') : 'No job title / location set';
+                }
+            } catch (err) {
+                if (jobLocationEl) jobLocationEl.textContent = 'CV Upload Active';
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', loadUserProfile);
     </script>
 </body>
 
