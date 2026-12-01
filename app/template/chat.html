@@ -1270,6 +1270,216 @@
             background: rgba(49, 46, 129, 0.95);
         }
 
+        /* ================= RIGHT USER DETAILS VIEWER ================= */
+        .details-panel {
+            width: 300px;
+            flex-shrink: 0;
+            background: rgba(11, 9, 32, 0.55);
+            border-left: 1px solid var(--border-glass);
+            display: flex;
+            flex-direction: column;
+            padding: 20px 18px;
+            gap: 16px;
+            overflow-y: auto;
+            transition: width 0.25s ease, padding 0.25s ease, opacity 0.2s ease, transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .details-panel.collapsed {
+            width: 0;
+            padding-left: 0;
+            padding-right: 0;
+            border-left: none;
+            opacity: 0;
+            overflow: hidden;
+        }
+
+        .details-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border-glass);
+        }
+
+        .details-header h3 {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text-primary);
+            letter-spacing: 0.2px;
+        }
+
+        .btn-close-details {
+            background: var(--surface-glass);
+            border: 1px solid var(--border-glass);
+            color: var(--text-secondary);
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        .btn-close-details:hover {
+            background: var(--surface-glass-hover);
+            color: #fff;
+        }
+
+        .details-hero {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px;
+            border-radius: 14px;
+            background: var(--surface-glass);
+            border: 1px solid var(--border-glass);
+        }
+
+        .details-avatar {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            background: var(--grad-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            font-weight: 700;
+            color: #fff;
+            flex-shrink: 0;
+        }
+
+        .details-hero-info {
+            min-width: 0;
+        }
+
+        .details-name {
+            font-size: 14.5px;
+            font-weight: 700;
+            color: var(--text-primary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .details-username {
+            font-size: 12px;
+            color: var(--text-muted);
+            font-family: var(--font-mono);
+        }
+
+        .details-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .detail-item {
+            padding: 10px 12px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .detail-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+
+        .detail-value {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-primary);
+            word-break: break-word;
+        }
+
+        .detail-badges {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .detail-badge {
+            font-size: 11px;
+            font-weight: 600;
+            padding: 4px 8px;
+            border-radius: 999px;
+            background: rgba(34, 197, 94, 0.16);
+            color: #86efac;
+            border: 1px solid rgba(34, 197, 94, 0.3);
+        }
+
+        .detail-badge.missing {
+            background: rgba(239, 68, 68, 0.15);
+            color: #fca5a5;
+            border-color: rgba(239, 68, 68, 0.3);
+        }
+
+        .details-actions {
+            margin-top: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .btn-detail-link {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px 12px;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: 600;
+            text-decoration: none;
+            color: #fff;
+            background: var(--grad-primary);
+            transition: opacity 0.2s, transform 0.2s;
+        }
+
+        .btn-detail-link.secondary {
+            background: var(--surface-glass);
+            border: 1px solid var(--border-glass);
+            color: var(--text-secondary);
+        }
+
+        .btn-detail-link:hover {
+            opacity: 0.92;
+            transform: translateY(-1px);
+        }
+
+        @media (max-width: 1024px) {
+            .details-panel {
+                position: fixed;
+                top: 0;
+                right: 0;
+                bottom: 0;
+                z-index: 50;
+                width: 300px;
+                max-width: 86vw;
+                background: rgba(14, 12, 36, 0.98);
+                backdrop-filter: blur(28px);
+                transform: translateX(100%);
+            }
+
+            .details-panel.open {
+                transform: translateX(0);
+            }
+
+            .details-panel.collapsed {
+                width: 300px;
+                padding: 20px 18px;
+                opacity: 1;
+                transform: translateX(100%);
+            }
+        }
+
         /* ================= RESPONSIVE ADAPTATIONS ================= */
         @media (max-width: 900px) {
             .starter-grid {
@@ -1437,7 +1647,8 @@
                     <div class="cv-card-left">
                         <div class="cv-badge-icon">📄</div>
                         <div class="cv-card-meta">
-                            <div class="cv-card-title" id="profileUsername">{{ user.username if user else "Candidate Profile" }}</div>
+                            <div class="cv-card-title" id="profileUsername">{{ user.username if user else "Candidate
+                                Profile" }}</div>
                             <div class="cv-card-sub" id="profileJobLocation">Loading profile...</div>
                         </div>
                     </div>
@@ -1505,6 +1716,13 @@
                         </svg>
                         <span class="btn-text-label">My CV</span>
                     </a>
+                    <button type="button" class="btn-action" id="toggleDetailsBtn" title="Toggle user details viewer">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="12" cy="7" r="4"></circle>
+                        </svg>
+                        <span class="btn-text-label">Details</span>
+                    </button>
                 </div>
             </header>
 
@@ -1617,6 +1835,61 @@
                 </div>
             </footer>
         </main>
+
+        <!-- Right Side User Details Viewer -->
+        <aside class="details-panel" id="detailsPanel" aria-label="User Details Viewer">
+            <div class="details-header">
+                <h3>User Profile Details</h3>
+                <button type="button" class="btn-close-details" id="closeDetailsBtn"
+                    aria-label="Close details">✕</button>
+            </div>
+
+            <div class="details-hero">
+                <div class="details-avatar" id="detailAvatar">{{ (user.username[:2] | upper) if user else "U" }}</div>
+                <div class="details-hero-info">
+                    <div class="details-name" id="detailFullName">{{ user.username if user else "User" }}</div>
+                    <div class="details-username" id="detailUsername">@{{ user.username if user else "guest" }}</div>
+                </div>
+            </div>
+
+            <div class="details-list">
+                <div class="detail-item">
+                    <div class="detail-label">Job Title</div>
+                    <div class="detail-value" id="detailJobTitle">Loading...</div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label">Location</div>
+                    <div class="detail-value" id="detailLocation">Loading...</div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label">Experience</div>
+                    <div class="detail-value" id="detailExperience">Loading...</div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label">Email</div>
+                    <div class="detail-value" id="detailEmail">Loading...</div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label">Phone</div>
+                    <div class="detail-value" id="detailPhone">Loading...</div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label">API Keys</div>
+                    <div class="detail-badges" id="detailApiBadges">
+                        <span class="detail-badge missing">Checking...</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="details-actions">
+                <a href="#" target="_blank" class="btn-detail-link secondary" id="detailCvLink" style="display: none;">
+                    View Uploaded CV
+                </a>
+                <a href="/cv_details" class="btn-detail-link">
+                    Update Profile &amp; CV
+                </a>
+            </div>
+        </aside>
     </div>
 
     <script>
@@ -1928,12 +2201,46 @@
         newChatBtn.addEventListener('click', clearConversation);
         clearChatBtn.addEventListener('click', clearConversation);
 
-        // Fetch logged-in user's location and job_title
+        // Fetch logged-in user's location, job_title, and full details
         window.currentUserProfile = null;
+
+        const detailsPanel = document.getElementById('detailsPanel');
+        const toggleDetailsBtn = document.getElementById('toggleDetailsBtn');
+        const closeDetailsBtn = document.getElementById('closeDetailsBtn');
+
+        function toggleDetailsPanel(forceOpen) {
+            if (!detailsPanel) return;
+            const isMobile = window.innerWidth <= 1024;
+            if (isMobile) {
+                const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : !detailsPanel.classList.contains('open');
+                detailsPanel.classList.toggle('open', shouldOpen);
+            } else {
+                const shouldCollapse = typeof forceOpen === 'boolean' ? !forceOpen : !detailsPanel.classList.contains('collapsed');
+                detailsPanel.classList.toggle('collapsed', shouldCollapse);
+            }
+        }
+
+        if (toggleDetailsBtn) {
+            toggleDetailsBtn.addEventListener('click', () => toggleDetailsPanel());
+        }
+        if (closeDetailsBtn) {
+            closeDetailsBtn.addEventListener('click', () => toggleDetailsPanel(false));
+        }
 
         async function loadUserProfile() {
             const usernameEl = document.getElementById('profileUsername');
             const jobLocationEl = document.getElementById('profileJobLocation');
+            const detailAvatar = document.getElementById('detailAvatar');
+            const detailFullName = document.getElementById('detailFullName');
+            const detailUsername = document.getElementById('detailUsername');
+            const detailJobTitle = document.getElementById('detailJobTitle');
+            const detailLocation = document.getElementById('detailLocation');
+            const detailExperience = document.getElementById('detailExperience');
+            const detailEmail = document.getElementById('detailEmail');
+            const detailPhone = document.getElementById('detailPhone');
+            const detailApiBadges = document.getElementById('detailApiBadges');
+            const detailCvLink = document.getElementById('detailCvLink');
+
             try {
                 const res = await fetch('/api/user/profile');
                 if (!res.ok) {
@@ -1943,12 +2250,44 @@
                 const data = await res.json();
                 window.currentUserProfile = data;
 
-                if (usernameEl && data.username) {
-                    usernameEl.textContent = data.full_name || data.username;
-                }
+                const displayName = data.full_name || data.username || 'User';
+                if (usernameEl) usernameEl.textContent = displayName;
                 if (jobLocationEl) {
                     const parts = [data.job_title, data.location].filter(Boolean);
                     jobLocationEl.textContent = parts.length ? parts.join(' • ') : 'No job title / location set';
+                }
+
+                if (detailAvatar) {
+                    const initials = displayName
+                        .split(/\s+/)
+                        .filter(Boolean)
+                        .slice(0, 2)
+                        .map((w) => w[0].toUpperCase())
+                        .join('');
+                    detailAvatar.textContent = initials || 'U';
+                }
+                if (detailFullName) detailFullName.textContent = displayName;
+                if (detailUsername) detailUsername.textContent = `@${data.username || 'user'}`;
+                if (detailJobTitle) detailJobTitle.textContent = data.job_title || 'Not specified';
+                if (detailLocation) detailLocation.textContent = data.location || 'Not specified';
+                if (detailExperience) detailExperience.textContent = data.experience || 'Not specified';
+                if (detailEmail) detailEmail.textContent = data.email || 'Not specified';
+                if (detailPhone) detailPhone.textContent = data.phone || 'Not specified';
+
+                if (detailApiBadges) {
+                    detailApiBadges.innerHTML = `
+                        <span class="detail-badge ${data.has_apify_key ? '' : 'missing'}">
+                            Apify: ${data.has_apify_key ? 'Set' : 'Missing'}
+                        </span>
+                        <span class="detail-badge ${data.has_groq_key ? '' : 'missing'}">
+                            Groq: ${data.has_groq_key ? 'Set' : 'Missing'}
+                        </span>
+                    `;
+                }
+
+                if (detailCvLink && data.cv_path) {
+                    detailCvLink.href = data.cv_path;
+                    detailCvLink.style.display = 'flex';
                 }
             } catch (err) {
                 if (jobLocationEl) jobLocationEl.textContent = 'CV Upload Active';

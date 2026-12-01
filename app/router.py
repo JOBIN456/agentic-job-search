@@ -86,8 +86,15 @@ def get_logged_in_user_profile(
         "success": True,
         "username": user.username,
         "full_name": profile.full_name if profile else None,
+        "email": profile.email if profile else None,
+        "phone": profile.phone if profile else None,
         "location": profile.location if profile else None,
+        "experience": profile.experience if profile else None,
         "job_title": profile.job_title if profile else None,
+        "cv_path": profile.cv_path if profile else None,
+        "created_at": profile.created_at.isoformat() if profile and profile.created_at else None,
+        "has_apify_key": bool(profile and profile.apify_key),
+        "has_groq_key": bool(profile and profile.groq_key),
     }
 
 @router_frontend.post("/submit_cv")
