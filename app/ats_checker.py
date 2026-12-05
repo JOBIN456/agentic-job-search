@@ -1,6 +1,7 @@
 from dotenv import load_dotenv
 import os
 from pydantic import BaseModel, Field
+from langchain_community.document_loaders import PyPDFLoader
 from langchain_core.output_parsers import PydanticOutputParser
 from langchain_groq import ChatGroq
 
@@ -22,6 +23,13 @@ class ATSResult(BaseModel):
 parser = PydanticOutputParser(pydantic_object=ATSResult)
 
 
+def extract_cv_from_pdf(pdf_path: str) -> str:
+    """Load a PDF file and return its full text."""
+    loader = PyPDFLoader(pdf_path)
+    docs = loader.load()
+    return "\n".join(page.page_content for page in docs)
+
+
 def check_ats(cv: str, jd: str) -> dict:
     """Compare a CV against a job description and return ATS score and missing keywords."""
     prompt = f"""
@@ -39,3 +47,9 @@ Job Description:
     response = llm.invoke(prompt)
     result = parser.parse(response.content)
     return result.model_dump()
+
+
+def check_ats_from_pdf(pdf_path: str, jd: str) -> dict:
+    """Extract CV text from a PDF file and run ATS check against the JD."""
+    cv_text = extract_cv_from_pdf(pdf_path)
+    return check_ats(cv_text, jd)
