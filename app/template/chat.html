@@ -1480,6 +1480,161 @@
             }
         }
 
+        /* ================= ATS CHECKER MODAL ================= */
+        .ats-modal-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            background: rgba(6, 5, 20, 0.72);
+            backdrop-filter: blur(8px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .ats-modal-overlay.show {
+            display: flex;
+        }
+
+        .ats-modal {
+            width: 100%;
+            max-width: 560px;
+            max-height: 90vh;
+            overflow-y: auto;
+            background: rgba(18, 16, 46, 0.96);
+            border: 1px solid var(--border-glass-bright);
+            border-radius: 20px;
+            padding: 22px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .ats-modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border-glass);
+            padding-bottom: 12px;
+        }
+
+        .ats-modal-header h3 {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .ats-form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .ats-form-group label {
+            font-size: 12.5px;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        .ats-file-input,
+        .ats-textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 12px;
+            border: 1px solid var(--border-glass);
+            background: rgba(255, 255, 255, 0.06);
+            color: var(--text-primary);
+            font-family: var(--font-main);
+            font-size: 13px;
+            outline: none;
+        }
+
+        .ats-textarea {
+            resize: vertical;
+            min-height: 120px;
+        }
+
+        .ats-textarea:focus,
+        .ats-file-input:focus {
+            border-color: #8b5cf6;
+        }
+
+        .ats-submit-btn {
+            padding: 11px 16px;
+            border-radius: 12px;
+            border: none;
+            background: var(--grad-primary);
+            color: #fff;
+            font-size: 13.5px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.2s, transform 0.2s;
+        }
+
+        .ats-submit-btn:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        .ats-result-box {
+            display: none;
+            flex-direction: column;
+            gap: 12px;
+            padding: 14px;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-glass);
+        }
+
+        .ats-result-box.show {
+            display: flex;
+        }
+
+        .ats-score-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .ats-score-value {
+            font-size: 24px;
+            font-weight: 700;
+            background: var(--grad-primary);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .ats-keywords-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .ats-keyword-chip {
+            font-size: 12px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: rgba(239, 68, 68, 0.16);
+            color: #fca5a5;
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+
+        .ats-error-box {
+            display: none;
+            padding: 10px 12px;
+            border-radius: 10px;
+            background: rgba(239, 68, 68, 0.16);
+            border: 1px solid rgba(239, 68, 68, 0.35);
+            color: #fecaca;
+            font-size: 12.5px;
+        }
+
+        .ats-error-box.show {
+            display: block;
+        }
+
         /* ================= RESPONSIVE ADAPTATIONS ================= */
         @media (max-width: 900px) {
             .starter-grid {
@@ -1635,6 +1790,10 @@
                     <span class="topic-icon">✍️</span>
                     <span class="topic-text">Craft tailored cover letter</span>
                 </button>
+                <button type="button" class="topic-pill" id="sidebarAtsBtn">
+                    <span class="topic-icon">📋</span>
+                    <span class="topic-text">JD Evaluator / ATS Checker</span>
+                </button>
             </div>
 
             <!-- Bottom CV Profile Card & Links -->
@@ -1711,6 +1870,13 @@
                         </svg>
                         <span class="btn-text-label">My CV</span>
                     </a>
+                    <button type="button" class="btn-action" id="openAtsBtn" title="JD Evaluator & ATS Checker">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M9 11l3 3L22 4"></path>
+                            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+                        </svg>
+                        <span class="btn-text-label">ATS Checker</span>
+                    </button>
                     <button type="button" class="btn-action" id="toggleDetailsBtn" title="Toggle user details viewer">
                         <svg viewBox="0 0 24 24">
                             <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
@@ -1869,6 +2035,43 @@
                 </a>
             </div>
         </aside>
+    </div>
+
+    <!-- JD Evaluator / ATS Checker Modal -->
+    <div class="ats-modal-overlay" id="atsModalOverlay" aria-hidden="true">
+        <div class="ats-modal" role="dialog" aria-labelledby="atsModalTitle">
+            <div class="ats-modal-header">
+                <h3 id="atsModalTitle">JD Evaluator &amp; ATS Checker</h3>
+                <button type="button" class="btn-close-details" id="closeAtsModalBtn" aria-label="Close ATS modal">✕</button>
+            </div>
+
+            <form id="atsForm" class="details-list">
+                <div class="ats-form-group">
+                    <label for="atsPdfInput">Upload Resume / CV (PDF)</label>
+                    <input type="file" id="atsPdfInput" class="ats-file-input" accept=".pdf" required>
+                </div>
+
+                <div class="ats-form-group">
+                    <label for="atsJdInput">Job Description (JD)</label>
+                    <textarea id="atsJdInput" class="ats-textarea" placeholder="Paste the full job description here..." required></textarea>
+                </div>
+
+                <button type="submit" class="ats-submit-btn" id="atsSubmitBtn">Check ATS Score</button>
+            </form>
+
+            <div class="ats-error-box" id="atsErrorBox"></div>
+
+            <div class="ats-result-box" id="atsResultBox">
+                <div class="ats-score-row">
+                    <span class="detail-label" style="margin:0;">ATS Match Score</span>
+                    <span class="ats-score-value" id="atsScoreValue">-- / 100</span>
+                </div>
+                <div class="ats-form-group">
+                    <label>Missing Keywords</label>
+                    <div class="ats-keywords-list" id="atsKeywordsList"></div>
+                </div>
+            </div>
+        </div>
     </div>
 
     <script>
@@ -2274,6 +2477,103 @@
         }
 
         document.addEventListener('DOMContentLoaded', loadUserProfile);
+
+        // ================= ATS CHECKER MODAL LOGIC =================
+        const atsModalOverlay = document.getElementById('atsModalOverlay');
+        const openAtsBtn = document.getElementById('openAtsBtn');
+        const sidebarAtsBtn = document.getElementById('sidebarAtsBtn');
+        const closeAtsModalBtn = document.getElementById('closeAtsModalBtn');
+        const atsForm = document.getElementById('atsForm');
+        const atsPdfInput = document.getElementById('atsPdfInput');
+        const atsJdInput = document.getElementById('atsJdInput');
+        const atsSubmitBtn = document.getElementById('atsSubmitBtn');
+        const atsErrorBox = document.getElementById('atsErrorBox');
+        const atsResultBox = document.getElementById('atsResultBox');
+        const atsScoreValue = document.getElementById('atsScoreValue');
+        const atsKeywordsList = document.getElementById('atsKeywordsList');
+
+        function openAtsModal() {
+            setSidebarOpen(false);
+            atsModalOverlay.classList.add('show');
+            atsModalOverlay.setAttribute('aria-hidden', 'false');
+        }
+
+        function closeAtsModal() {
+            atsModalOverlay.classList.remove('show');
+            atsModalOverlay.setAttribute('aria-hidden', 'true');
+        }
+
+        if (openAtsBtn) openAtsBtn.addEventListener('click', openAtsModal);
+        if (sidebarAtsBtn) sidebarAtsBtn.addEventListener('click', openAtsModal);
+        if (closeAtsModalBtn) closeAtsModalBtn.addEventListener('click', closeAtsModal);
+        if (atsModalOverlay) {
+            atsModalOverlay.addEventListener('click', (e) => {
+                if (e.target === atsModalOverlay) closeAtsModal();
+            });
+        }
+
+        if (atsForm) {
+            atsForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                atsErrorBox.classList.remove('show');
+                atsResultBox.classList.remove('show');
+
+                const pdfFile = atsPdfInput.files[0];
+                const jdText = atsJdInput.value.trim();
+
+                if (!pdfFile || !jdText) {
+                    atsErrorBox.textContent = 'Please upload a PDF resume and enter a job description.';
+                    atsErrorBox.classList.add('show');
+                    return;
+                }
+
+                const formData = new FormData();
+                formData.append('cv_file', pdfFile);
+                formData.append('jd', jdText);
+
+                atsSubmitBtn.disabled = true;
+                atsSubmitBtn.textContent = 'Evaluating...';
+
+                try {
+                    const res = await fetch('/api/ats-check', {
+                        method: 'POST',
+                        body: formData
+                    });
+                    const data = await res.json();
+
+                    if (!res.ok) {
+                        atsErrorBox.textContent = data.detail || 'Failed to evaluate ATS score.';
+                        atsErrorBox.classList.add('show');
+                        return;
+                    }
+
+                    atsScoreValue.textContent = `${data.ats_score} / 100`;
+                    atsKeywordsList.innerHTML = '';
+
+                    if (Array.isArray(data.missing_keywords) && data.missing_keywords.length > 0) {
+                        data.missing_keywords.forEach((kw) => {
+                            const chip = document.createElement('span');
+                            chip.className = 'ats-keyword-chip';
+                            chip.textContent = kw;
+                            atsKeywordsList.appendChild(chip);
+                        });
+                    } else {
+                        const okSpan = document.createElement('span');
+                        okSpan.className = 'detail-badge';
+                        okSpan.textContent = 'No missing keywords!';
+                        atsKeywordsList.appendChild(okSpan);
+                    }
+
+                    atsResultBox.classList.add('show');
+                } catch (err) {
+                    atsErrorBox.textContent = 'Network error while checking ATS score.';
+                    atsErrorBox.classList.add('show');
+                } finally {
+                    atsSubmitBtn.disabled = false;
+                    atsSubmitBtn.textContent = 'Check ATS Score';
+                }
+            });
+        }
     </script>
 </body>
 
