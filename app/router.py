@@ -9,6 +9,8 @@ from schema.schema import UserSchema, Userlogindata, CandidateProfileSchema, Can
 from user_auth import require_user
 from admin_auth import require_admin
 import admin_crud
+import tempfile
+from ats_checker import check_ats_from_pdf
 
 router_frontend = APIRouter()
 
@@ -96,6 +98,41 @@ def get_logged_in_user_profile(
         "has_apify_key": bool(profile and profile.apify_key),
         "has_groq_key": bool(profile and profile.groq_key),
     }
+
+
+@router_frontend.post("/api/ats-check")
+async def ats_check_endpoint(
+    jd: str = Form(...),
+    cv_file: UploadFile = File(...),
+    user: User = Depends(require_user),
+):
+    if not jd or not jd.strip():
+        raise HTTPException(status_code=400, detail="Job description is required.")
+    if not cv_file or not cv_file.filename:
+        raise HTTPException(status_code=400, detail="CV PDF file is required.")
+    if not cv_file.filename.lower().endswith(".pdf"):
+        raise HTTPException(status_code=400, detail="Only PDF files are supported for ATS checking.")
+
+    tmp_path = None
+    try:
+        contents = await cv_file.read()
+        with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as tmp:
+            tmp.write(contents)
+            tmp_path = tmp.name
+
+        result = check_ats_from_pdf(tmp_path, jd.strip())
+        return {
+            "success": True,
+            "ats_score": result.get("ats_score"),
+            "missing_keywords": result.get("missing_keywords", []),
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"ATS check failed: {str(e)}")
+    finally:
+        if tmp_path and os.path.exists(tmp_path):
+            os.remove(tmp_path)
 
 @router_frontend.post("/submit_cv")
 async def submit_cv(
