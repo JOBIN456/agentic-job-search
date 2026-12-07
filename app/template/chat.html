@@ -1784,7 +1784,7 @@
                     <span class="topic-icon">🌍</span>
                     <span class="topic-text">Remote Python openings</span>
                 </button>
-           
+
                 <button type="button" class="topic-pill"
                     data-prompt="Draft a compelling cover letter highlight my engineering impact">
                     <span class="topic-icon">✍️</span>
@@ -1802,7 +1802,8 @@
                     <div class="cv-card-left">
                         <div class="cv-badge-icon">📄</div>
                         <div class="cv-card-meta">
-                            <div class="cv-card-title" id="profileUsername">{{ user.username if user else "Candidate Profile" }}</div>
+                            <div class="cv-card-title" id="profileUsername">{{ user.username if user else "Candidate
+                                Profile" }}</div>
                             <div class="cv-card-sub" id="profileJobLocation">Loading profile...</div>
                         </div>
                     </div>
@@ -1845,13 +1846,7 @@
                         </div>
                         <span class="status-dot-ring"></span>
                     </div>
-                    <div class="header-title-box">
-                        <div class="header-title">
-                            <span>JobFetcher Agent</span>
-                            <span class="engine-pill">LangChain + Groq</span>
-                        </div>
-                        <div class="header-sub">Online • Ready to analyze & match jobs</div>
-                    </div>
+
                 </div>
 
                 <div class="header-actions">
@@ -1911,7 +1906,7 @@
                             </div>
                             <span>Discover roles that closely align with your work history and target title.</span>
                         </button>
-                 
+
                         <button type="button" class="starter-card"
                             data-prompt="Search for high-paying remote backend developer jobs posted recently">
                             <div class="starter-card-top">
@@ -1986,7 +1981,8 @@
         <aside class="details-panel" id="detailsPanel" aria-label="User Details Viewer">
             <div class="details-header">
                 <h3>User Profile Details</h3>
-                <button type="button" class="btn-close-details" id="closeDetailsBtn" aria-label="Close details">✕</button>
+                <button type="button" class="btn-close-details" id="closeDetailsBtn"
+                    aria-label="Close details">✕</button>
             </div>
 
             <div class="details-hero">
@@ -2042,7 +2038,8 @@
         <div class="ats-modal" role="dialog" aria-labelledby="atsModalTitle">
             <div class="ats-modal-header">
                 <h3 id="atsModalTitle">JD Evaluator &amp; ATS Checker</h3>
-                <button type="button" class="btn-close-details" id="closeAtsModalBtn" aria-label="Close ATS modal">✕</button>
+                <button type="button" class="btn-close-details" id="closeAtsModalBtn"
+                    aria-label="Close ATS modal">✕</button>
             </div>
 
             <form id="atsForm" class="details-list">
@@ -2053,7 +2050,8 @@
 
                 <div class="ats-form-group">
                     <label for="atsJdInput">Job Description (JD)</label>
-                    <textarea id="atsJdInput" class="ats-textarea" placeholder="Paste the full job description here..." required></textarea>
+                    <textarea id="atsJdInput" class="ats-textarea" placeholder="Paste the full job description here..."
+                        required></textarea>
                 </div>
 
                 <button type="submit" class="ats-submit-btn" id="atsSubmitBtn">Check ATS Score</button>
