@@ -1769,8 +1769,7 @@
             <!-- Quick Topics Section -->
             <div class="sidebar-section-title">Explore Capabilities</div>
             <div class="sidebar-content" id="quickTopics">
-                <button type="button" class="topic-pill"
-                    data-prompt="Find software developer jobs that match my uploaded CV">
+                <button type="button" class="topic-pill" id="matchJobsSidebarBtn">
                     <span class="topic-icon">🎯</span>
                     <span class="topic-text">Match jobs to my CV</span>
                 </button>
@@ -1898,8 +1897,7 @@
                         openings, analyze your qualifications, and optimize your application.</p>
 
                     <div class="starter-grid">
-                        <button type="button" class="starter-card"
-                            data-prompt="Find matching job openings based on my uploaded CV">
+                        <button type="button" class="starter-card" id="matchJobsStarterBtn">
                             <div class="starter-card-top">
                                 <span class="starter-icon">🔍</span>
                                 <strong>Match Jobs to CV</strong>
@@ -2168,6 +2166,9 @@
             // 3. Inline code (`code`)
             safe = safe.replace(/`([^`]+)`/g, '<code class="inline-code">$1</code>');
 
+            // 3.5 Markdown links ([text](https://...))
+            safe = safe.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer" style="color:#a5b4fc;text-decoration:underline;">$1</a>');
+
             // 4. Bold (**text**)
             safe = safe.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
 
@@ -2365,6 +2366,72 @@
                 sendMessage(prompt);
             });
         });
+
+        // Match Jobs to CV using logged-in user's profile details
+        async function matchJobsForUser() {
+            if (isWaiting) return;
+            setSidebarOpen(false);
+            isWaiting = true;
+
+            const prof = window.currentUserProfile || {};
+            const labelParts = [prof.job_title, prof.location].filter(Boolean);
+            const userMsg = labelParts.length
+                ? `Match jobs to my CV (${labelParts.join(' • ')})`
+                : 'Match jobs to my CV';
+
+            appendMessage('user', userMsg);
+            handleInputResize();
+            showTypingIndicator();
+
+            try {
+                const res = await fetch('/api/match-jobs', { method: 'POST' });
+                const payload = await res.json();
+                removeTypingIndicator();
+
+                if (!res.ok) {
+                    appendMessage('bot', `**Could not fetch matching jobs:** ${payload.detail || 'Unknown error'}`);
+                    return;
+                }
+
+                const q = payload.query || {};
+                const summary = payload.data || {};
+                const jobs = Array.isArray(summary.jobs) ? summary.jobs : [];
+
+                let md = `### Matching Jobs for **${q.job_title || 'Your Profile'}** (${q.location || 'Anywhere'})\n\n`;
+                md += `${summary.overall_summary || ''}\n\n`;
+
+                if (jobs.length === 0) {
+                    md += '*No job openings were returned for this query.*';
+                } else {
+                    jobs.forEach((job, idx) => {
+                        const skills = Array.isArray(job.key_skills) && job.key_skills.length
+                            ? job.key_skills.join(', ')
+                            : 'Not listed';
+                        md += `**${idx + 1}. ${job.title}** — *${job.company}* (${job.location})\n`;
+                        md += `- **Experience:** ${job.experience_required || 'Not specified'}\n`;
+                        md += `- **Skills:** ${skills}\n`;
+                        md += `- ${job.summary}\n`;
+                        if (job.apply_link) {
+                            md += `- [Apply Now](${job.apply_link})\n`;
+                        }
+                        md += '\n';
+                    });
+                }
+
+                appendMessage('bot', md.trim());
+            } catch (err) {
+                removeTypingIndicator();
+                appendMessage('bot', '**Network error:** Failed to fetch matching jobs.');
+            } finally {
+                isWaiting = false;
+                handleInputResize();
+            }
+        }
+
+        const matchJobsSidebarBtn = document.getElementById('matchJobsSidebarBtn');
+        const matchJobsStarterBtn = document.getElementById('matchJobsStarterBtn');
+        if (matchJobsSidebarBtn) matchJobsSidebarBtn.addEventListener('click', matchJobsForUser);
+        if (matchJobsStarterBtn) matchJobsStarterBtn.addEventListener('click', matchJobsForUser);
 
         // Clear Chat / New Chat
         function clearConversation() {

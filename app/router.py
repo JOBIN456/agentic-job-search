@@ -11,6 +11,7 @@ from admin_auth import require_admin
 import admin_crud
 import tempfile
 from ats_checker import check_ats_from_pdf
+from job_fetch import fetch_and_summarize_jobs
 
 router_frontend = APIRouter()
 
@@ -67,12 +68,8 @@ def chat_page(request: Request, user: User = Depends(require_user)):
     )
 
 
-@router_frontend.get("/api/user/profile")
-def get_logged_in_user_profile(
-    user: User = Depends(require_user),
-    db: Session = Depends(get_db)
-):
-    profile = (
+def _get_user_profile(db: Session, user: User):
+    return (
         db.query(CandidateProfile)
         .filter(
             or_(
@@ -83,6 +80,14 @@ def get_logged_in_user_profile(
         .order_by(CandidateProfile.id.desc())
         .first()
     )
+
+
+@router_frontend.get("/api/user/profile")
+def get_logged_in_user_profile(
+    user: User = Depends(require_user),
+    db: Session = Depends(get_db)
+):
+    profile = _get_user_profile(db, user)
 
     return {
         "success": True,
@@ -98,6 +103,48 @@ def get_logged_in_user_profile(
         "has_apify_key": bool(profile and profile.apify_key),
         "has_groq_key": bool(profile and profile.groq_key),
     }
+
+
+@router_frontend.post("/api/match-jobs")
+def match_jobs_for_user(
+    user: User = Depends(require_user),
+    db: Session = Depends(get_db),
+):
+    profile = _get_user_profile(db, user)
+    if not profile:
+        raise HTTPException(
+            status_code=404,
+            detail="Candidate profile not found. Please upload your CV and details at /cv_details first.",
+        )
+
+    job_title = (profile.job_title or "").strip()
+    location = (profile.location or "").strip()
+    if not job_title:
+        raise HTTPException(
+            status_code=400,
+            detail="Job title is missing in your profile. Please update it at /cv_details.",
+        )
+
+    try:
+        summary_data = fetch_and_summarize_jobs(
+            job_title=job_title,
+            location=location,
+            experience=profile.experience,
+            groq_api_key=profile.groq_key,
+        )
+        return {
+            "success": True,
+            "query": {
+                "job_title": job_title,
+                "location": location or "Anywhere",
+                "experience": profile.experience,
+            },
+            "data": summary_data,
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to fetch matching jobs: {str(e)}")
 
 
 @router_frontend.post("/api/ats-check")
