@@ -12,6 +12,7 @@ import admin_crud
 import tempfile
 from ats_checker import check_ats_from_pdf
 from job_fetch import fetch_and_summarize_jobs
+from dotenv import load_dotenv
 
 router_frontend = APIRouter()
 
@@ -23,7 +24,8 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 TEMPLATE_DIR = os.path.join(BASE_DIR, "template") if os.path.exists(os.path.join(BASE_DIR, "template")) else "template"
 templates = Jinja2Templates(directory=TEMPLATE_DIR)
 
-
+load_dotenv()
+effective_groq_key = os.getenv("GROQ_API_KEY")
 @router_frontend.get("/")
 def user_login_page(request: Request):
     return templates.TemplateResponse(
@@ -130,7 +132,8 @@ def match_jobs_for_user(
             job_title=job_title,
             location=location,
             experience=profile.experience,
-            groq_api_key=profile.groq_key,
+            # groq_api_key=profile.groq_key,
+            groq_api_key=effective_groq_key
         )
         return {
             "success": True,
