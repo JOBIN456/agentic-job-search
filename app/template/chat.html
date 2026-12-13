@@ -110,11 +110,11 @@
             position: relative;
             z-index: 2;
             width: 100%;
-            max-width: 1220px;
+            max-width: 1360px;
             height: 100%;
-            max-height: 880px;
+            max-height: 900px;
             display: flex;
-            background: rgba(18, 16, 46, 0.72);
+            background: rgba(18, 16, 46, 0.76);
             backdrop-filter: blur(28px);
             -webkit-backdrop-filter: blur(28px);
             border-radius: var(--radius-app);
@@ -125,16 +125,39 @@
             overflow: hidden;
         }
 
+        /* Subtle Custom Scrollbars */
+        .sidebar-content::-webkit-scrollbar,
+        .chat-messages::-webkit-scrollbar,
+        .details-panel::-webkit-scrollbar,
+        .ats-modal::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .sidebar-content::-webkit-scrollbar-thumb,
+        .chat-messages::-webkit-scrollbar-thumb,
+        .details-panel::-webkit-scrollbar-thumb,
+        .ats-modal::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.16);
+            border-radius: 999px;
+        }
+
+        .sidebar-content::-webkit-scrollbar-track,
+        .chat-messages::-webkit-scrollbar-track,
+        .details-panel::-webkit-scrollbar-track,
+        .ats-modal::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
         /* ================= SIDEBAR ================= */
         .sidebar {
-            width: 300px;
+            width: 276px;
             flex-shrink: 0;
-            background: rgba(11, 9, 32, 0.55);
+            background: rgba(11, 9, 32, 0.58);
             border-right: 1px solid var(--border-glass);
             display: flex;
             flex-direction: column;
-            padding: 22px 18px;
-            gap: 20px;
+            padding: 20px 16px;
+            gap: 18px;
             transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
         }
 
@@ -1272,14 +1295,14 @@
 
         /* ================= RIGHT USER DETAILS VIEWER ================= */
         .details-panel {
-            width: 300px;
+            width: 276px;
             flex-shrink: 0;
-            background: rgba(11, 9, 32, 0.55);
+            background: rgba(11, 9, 32, 0.58);
             border-left: 1px solid var(--border-glass);
             display: flex;
             flex-direction: column;
-            padding: 20px 18px;
-            gap: 16px;
+            padding: 20px 16px;
+            gap: 14px;
             overflow-y: auto;
             transition: width 0.25s ease, padding 0.25s ease, opacity 0.2s ease, transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
         }
@@ -1606,6 +1629,41 @@
             -webkit-text-fill-color: transparent;
         }
 
+        .ats-progress-track {
+            width: 100%;
+            height: 8px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.1);
+            overflow: hidden;
+        }
+
+        .ats-progress-fill {
+            height: 100%;
+            width: 0%;
+            border-radius: 999px;
+            background: var(--grad-primary);
+            transition: width 0.4s ease, background 0.3s ease;
+        }
+
+        .btn-action-accent {
+            border-color: rgba(139, 92, 246, 0.5);
+            background: rgba(99, 102, 241, 0.16);
+        }
+
+        .btn-action-accent:hover {
+            background: rgba(99, 102, 241, 0.28);
+            border-color: rgba(167, 139, 250, 0.75);
+        }
+
+        .composer-hint {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 11.5px;
+            color: var(--text-muted);
+            padding: 0 6px;
+        }
+
         .ats-keywords-list {
             display: flex;
             flex-wrap: wrap;
@@ -1864,7 +1922,8 @@
                         </svg>
                         <span class="btn-text-label">My CV</span>
                     </a>
-                    <button type="button" class="btn-action" id="openAtsBtn" title="JD Evaluator & ATS Checker">
+                    <button type="button" class="btn-action btn-action-accent" id="openAtsBtn"
+                        title="JD Evaluator & ATS Checker">
                         <svg viewBox="0 0 24 24">
                             <path d="M9 11l3 3L22 4"></path>
                             <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
@@ -1953,6 +2012,10 @@
                     </div>
                 </form>
 
+                <div class="composer-hint">
+                    <span>Press <strong>Enter</strong> to send &bull; <strong>Shift + Enter</strong> for new line</span>
+                    <span>ATS Checker &amp; Job Matcher ready</span>
+                </div>
             </footer>
         </main>
 
@@ -2042,6 +2105,9 @@
                 <div class="ats-score-row">
                     <span class="detail-label" style="margin:0;">ATS Match Score</span>
                     <span class="ats-score-value" id="atsScoreValue">-- / 100</span>
+                </div>
+                <div class="ats-progress-track">
+                    <div class="ats-progress-fill" id="atsScoreBar"></div>
                 </div>
                 <div class="ats-form-group">
                     <label>Missing Keywords</label>
@@ -2557,6 +2623,11 @@
                 if (e.target === atsModalOverlay) closeAtsModal();
             });
         }
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && atsModalOverlay && atsModalOverlay.classList.contains('show')) {
+                closeAtsModal();
+            }
+        });
 
         if (atsForm) {
             atsForm.addEventListener('submit', async (e) => {
@@ -2594,6 +2665,16 @@
                     }
 
                     atsScoreValue.textContent = `${data.ats_score} / 100`;
+                    const atsScoreBar = document.getElementById('atsScoreBar');
+                    if (atsScoreBar) {
+                        const score = Math.max(0, Math.min(100, Number(data.ats_score) || 0));
+                        atsScoreBar.style.width = `${score}%`;
+                        atsScoreBar.style.background = score >= 75
+                            ? 'linear-gradient(90deg, #22c55e, #4ade80)'
+                            : score >= 50
+                                ? 'linear-gradient(90deg, #f59e0b, #fbbf24)'
+                                : 'linear-gradient(90deg, #ef4444, #f87171)';
+                    }
                     atsKeywordsList.innerHTML = '';
 
                     if (Array.isArray(data.missing_keywords) && data.missing_keywords.length > 0) {
