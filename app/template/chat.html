@@ -21,18 +21,18 @@
         }
 
         :root {
-            --bg-primary: #0b1120;
-            --surface-glass: #1e293b;
-            --surface-glass-hover: #273549;
-            --surface-glass-active: #334155;
-            --border-glass: #283548;
-            --border-glass-bright: #3b4c66;
-            --grad-primary: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
-            --grad-accent: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
-            --grad-bot: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%);
-            --text-primary: #f8fafc;
-            --text-secondary: #cbd5e1;
-            --text-muted: #94a3b8;
+            --bg-primary: #0d1117;
+            --surface-glass: #1f2630;
+            --surface-glass-hover: #28313e;
+            --surface-glass-active: #323d4d;
+            --border-glass: #2b3441;
+            --border-glass-bright: #3d495a;
+            --grad-primary: linear-gradient(135deg, #059669 0%, #10b981 100%);
+            --grad-accent: linear-gradient(135deg, #14b8a6 0%, #0d9488 100%);
+            --grad-bot: linear-gradient(135deg, #059669 0%, #047857 100%);
+            --text-primary: #f0f6fc;
+            --text-secondary: #c9d1d9;
+            --text-muted: #8b949e;
             --radius-app: 20px;
             --radius-bubble: 16px;
             --font-main: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -66,7 +66,7 @@
             height: 100%;
             max-height: 900px;
             display: flex;
-            background: #111827;
+            background: #161b22;
             border-radius: var(--radius-app);
             border: 1px solid var(--border-glass);
             box-shadow: 0 24px 64px -16px rgba(0, 0, 0, 0.7);
@@ -100,7 +100,7 @@
         .sidebar {
             width: 276px;
             flex-shrink: 0;
-            background: #0f172a;
+            background: #10151c;
             border-right: 1px solid var(--border-glass);
             display: flex;
             flex-direction: column;
@@ -408,7 +408,7 @@
         .chat-header {
             padding: 16px 24px;
             border-bottom: 1px solid var(--border-glass);
-            background: #0f172a;
+            background: #10151c;
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -1035,7 +1035,7 @@
         .chat-composer-area {
             padding: 16px 26px 22px;
             padding-bottom: max(22px, env(safe-area-inset-bottom));
-            background: #0f172a;
+            background: #10151c;
             border-top: 1px solid var(--border-glass);
             display: flex;
             flex-direction: column;
@@ -1245,7 +1245,7 @@
         .details-panel {
             width: 276px;
             flex-shrink: 0;
-            background: #0f172a;
+            background: #10151c;
             border-left: 1px solid var(--border-glass);
             display: flex;
             flex-direction: column;
@@ -1472,7 +1472,7 @@
             max-width: 560px;
             max-height: 90vh;
             overflow-y: auto;
-            background: #111827;
+            background: #161b22;
             border: 1px solid var(--border-glass-bright);
             border-radius: 18px;
             padding: 22px;
@@ -1593,13 +1593,13 @@
         }
 
         .btn-action-accent {
-            border-color: rgba(139, 92, 246, 0.5);
-            background: rgba(99, 102, 241, 0.16);
+            border-color: rgba(16, 185, 129, 0.5);
+            background: rgba(16, 185, 129, 0.14);
         }
 
         .btn-action-accent:hover {
-            background: rgba(99, 102, 241, 0.28);
-            border-color: rgba(167, 139, 250, 0.75);
+            background: rgba(16, 185, 129, 0.25);
+            border-color: rgba(52, 211, 153, 0.75);
         }
 
         .composer-hint {
@@ -2156,7 +2156,7 @@
             safe = safe.replace(/`([^`]+)`/g, '<code class="inline-code">$1</code>');
 
             // 3.5 Markdown links ([text](https://...))
-            safe = safe.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer" style="color:#a5b4fc;text-decoration:underline;">$1</a>');
+            safe = safe.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer" style="color:#34d399;text-decoration:underline;">$1</a>');
 
             // 4. Bold (**text**)
             safe = safe.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
