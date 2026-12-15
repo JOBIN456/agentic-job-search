@@ -22,21 +22,57 @@
 
         :root {
             --bg-primary: #f1f5f9;
+            --bg-app: #ffffff;
+            --bg-panel: #f8fafc;
+            --bg-card: #ffffff;
+            --bg-bubble-bot: #f8fafc;
             --surface-glass: #f1f5f9;
             --surface-glass-hover: #e2e8f0;
             --surface-glass-active: #cbd5e1;
             --border-glass: #e2e8f0;
             --border-glass-bright: #cbd5e1;
-            --grad-primary: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
-            --grad-accent: linear-gradient(135deg, #0284c7 0%, #2563eb 100%);
-            --grad-bot: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+            --grad-primary: linear-gradient(135deg, #059669 0%, #10b981 100%);
+            --grad-accent: linear-gradient(135deg, #14b8a6 0%, #0d9488 100%);
+            --grad-bot: linear-gradient(135deg, #059669 0%, #047857 100%);
             --text-primary: #0f172a;
             --text-secondary: #334155;
             --text-muted: #64748b;
+            --link-color: #059669;
+            --heading-2: #047857;
+            --heading-3: #059669;
+            --heading-4: #0d9488;
+            --accent-tint-bg: #ecfdf5;
+            --accent-tint-border: #6ee7b7;
+            --accent-tint-text: #047857;
+            --accent-tint-hover: #d1fae5;
             --radius-app: 20px;
             --radius-bubble: 16px;
             --font-main: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             --font-mono: 'JetBrains Mono', monospace;
+        }
+
+        html[data-theme="dark"] {
+            --bg-primary: #0d1117;
+            --bg-app: #161b22;
+            --bg-panel: #10151c;
+            --bg-card: #1f2630;
+            --bg-bubble-bot: #1f2630;
+            --surface-glass: #1f2630;
+            --surface-glass-hover: #28313e;
+            --surface-glass-active: #323d4d;
+            --border-glass: #2b3441;
+            --border-glass-bright: #3d495a;
+            --text-primary: #f0f6fc;
+            --text-secondary: #c9d1d9;
+            --text-muted: #8b949e;
+            --link-color: #34d399;
+            --heading-2: #34d399;
+            --heading-3: #6ee7b7;
+            --heading-4: #5eead4;
+            --accent-tint-bg: rgba(16, 185, 129, 0.14);
+            --accent-tint-border: rgba(16, 185, 129, 0.5);
+            --accent-tint-text: #6ee7b7;
+            --accent-tint-hover: rgba(16, 185, 129, 0.25);
         }
 
         html {
@@ -66,10 +102,10 @@
             height: 100%;
             max-height: 900px;
             display: flex;
-            background: #ffffff;
+            background: var(--bg-app);
             border-radius: var(--radius-app);
             border: 1px solid var(--border-glass);
-            box-shadow: 0 20px 50px -12px rgba(15, 23, 42, 0.12);
+            box-shadow: 0 20px 50px -12px rgba(15, 23, 42, 0.18);
             overflow: hidden;
         }
 
@@ -100,7 +136,7 @@
         .sidebar {
             width: 276px;
             flex-shrink: 0;
-            background: #f8fafc;
+            background: var(--bg-panel);
             border-right: 1px solid var(--border-glass);
             display: flex;
             flex-direction: column;
@@ -151,7 +187,7 @@
             font-size: 16px;
             font-weight: 700;
             letter-spacing: -0.2px;
-            background: linear-gradient(135deg, #0f172a 40%, #475569);
+            background: linear-gradient(135deg, var(--text-primary) 40%, var(--text-muted));
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
         }
@@ -188,7 +224,7 @@
             padding: 12px 16px;
             border-radius: 14px;
             border: 1px solid var(--border-glass-bright);
-            background: #ffffff;
+            background: var(--bg-card);
             color: var(--text-primary);
             font-size: 13.5px;
             font-weight: 600;
@@ -202,10 +238,10 @@
         }
 
         .btn-new-chat:hover {
-            background: var(--surface-glass);
-            border-color: #93c5fd;
+            background: var(--surface-glass-hover);
+            border-color: var(--accent-tint-border);
             transform: translateY(-1px);
-            box-shadow: 0 6px 16px rgba(37, 99, 235, 0.12);
+            box-shadow: 0 6px 16px rgba(16, 185, 129, 0.16);
         }
 
         .btn-new-chat:active {
@@ -408,7 +444,7 @@
         .chat-header {
             padding: 16px 24px;
             border-bottom: 1px solid var(--border-glass);
-            background: #f8fafc;
+            background: var(--bg-panel);
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -797,7 +833,7 @@
 
         /* Bot Bubble */
         .message-row.bot .msg-bubble {
-            background: #f8fafc;
+            background: var(--bg-panel);
             border: 1px solid var(--border-glass);
             border-radius: 20px 20px 20px 4px;
             color: var(--text-primary);
@@ -892,17 +928,17 @@
 
         .md-h2 {
             font-size: 16px;
-            color: #1d4ed8;
+            color: var(--heading-2);
         }
 
         .md-h3 {
             font-size: 15px;
-            color: #4338ca;
+            color: var(--heading-3);
         }
 
         .md-h4 {
             font-size: 14px;
-            color: #0369a1;
+            color: var(--heading-4);
         }
 
         /* Job listing card generated by bot */
@@ -1036,7 +1072,7 @@
         .chat-composer-area {
             padding: 16px 26px 22px;
             padding-bottom: max(22px, env(safe-area-inset-bottom));
-            background: #f8fafc;
+            background: var(--bg-panel);
             border-top: 1px solid var(--border-glass);
             display: flex;
             flex-direction: column;
@@ -1086,7 +1122,7 @@
             display: flex;
             align-items: flex-end;
             gap: 10px;
-            background: #ffffff;
+            background: var(--bg-card);
             border: 1px solid var(--border-glass-bright);
             border-radius: 18px;
             padding: 10px 12px 10px 18px;
@@ -1095,10 +1131,10 @@
         }
 
         .composer-box:focus-within {
-            background: #ffffff;
-            border-color: #2563eb;
+            background: var(--bg-card);
+            border-color: #10b981;
             box-shadow:
-                0 0 0 3px rgba(37, 99, 235, 0.15),
+                0 0 0 3px rgba(16, 185, 129, 0.18),
                 0 4px 14px rgba(15, 23, 42, 0.08);
         }
 
@@ -1246,7 +1282,7 @@
         .details-panel {
             width: 276px;
             flex-shrink: 0;
-            background: #f8fafc;
+            background: var(--bg-panel);
             border-left: 1px solid var(--border-glass);
             display: flex;
             flex-direction: column;
@@ -1352,7 +1388,7 @@
         .detail-item {
             padding: 10px 12px;
             border-radius: 12px;
-            background: #ffffff;
+            background: var(--bg-card);
             border: 1px solid var(--border-glass);
         }
 
@@ -1435,7 +1471,7 @@
                 z-index: 50;
                 width: 300px;
                 max-width: 86vw;
-                background: #ffffff;
+                background: var(--bg-app);
                 transform: translateX(100%);
             }
 
@@ -1472,11 +1508,11 @@
             max-width: 560px;
             max-height: 90vh;
             overflow-y: auto;
-            background: #ffffff;
+            background: var(--bg-app);
             border: 1px solid var(--border-glass-bright);
             border-radius: 18px;
             padding: 22px;
-            box-shadow: 0 24px 60px rgba(15, 23, 42, 0.2);
+            box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25);
             display: flex;
             flex-direction: column;
             gap: 16px;
@@ -1514,7 +1550,7 @@
             padding: 10px 12px;
             border-radius: 12px;
             border: 1px solid var(--border-glass-bright);
-            background: #f8fafc;
+            background: var(--bg-panel);
             color: var(--text-primary);
             font-family: var(--font-main);
             font-size: 13px;
@@ -1593,15 +1629,15 @@
         }
 
         .btn-action-accent {
-            border-color: #93c5fd;
-            background: #eff6ff;
-            color: #1d4ed8;
+            border-color: var(--accent-tint-border);
+            background: var(--accent-tint-bg);
+            color: var(--accent-tint-text);
         }
 
         .btn-action-accent:hover {
-            background: #dbeafe;
-            border-color: #60a5fa;
-            color: #1e40af;
+            background: var(--accent-tint-hover);
+            border-color: var(--accent-tint-border);
+            color: var(--accent-tint-text);
         }
 
         .composer-hint {
@@ -1667,7 +1703,7 @@
                 z-index: 50;
                 width: 290px;
                 max-width: 84vw;
-                background: #ffffff;
+                background: var(--bg-app);
                 transform: translateX(-100%);
             }
 
@@ -1866,6 +1902,10 @@
                         </svg>
                         <span class="btn-text-label">My CV</span>
                     </a>
+                    <button type="button" class="btn-action" id="themeToggleBtn" title="Toggle Dark / Light theme">
+                        <span id="themeToggleIcon">🌙</span>
+                        <span class="btn-text-label" id="themeToggleLabel">Dark</span>
+                    </button>
                     <button type="button" class="btn-action btn-action-accent" id="openAtsBtn"
                         title="JD Evaluator & ATS Checker">
                         <svg viewBox="0 0 24 24">
@@ -2158,7 +2198,7 @@
             safe = safe.replace(/`([^`]+)`/g, '<code class="inline-code">$1</code>');
 
             // 3.5 Markdown links ([text](https://...))
-            safe = safe.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer" style="color:#2563eb;text-decoration:underline;">$1</a>');
+            safe = safe.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer" style="color:var(--link-color);text-decoration:underline;">$1</a>');
 
             // 4. Bold (**text**)
             safe = safe.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
@@ -2533,6 +2573,27 @@
         }
 
         document.addEventListener('DOMContentLoaded', loadUserProfile);
+
+        // ================= DARK / LIGHT THEME TOGGLER =================
+        const themeToggleBtn = document.getElementById('themeToggleBtn');
+        const themeToggleIcon = document.getElementById('themeToggleIcon');
+        const themeToggleLabel = document.getElementById('themeToggleLabel');
+
+        function applyTheme(theme) {
+            const isDark = theme === 'dark';
+            document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+            if (themeToggleIcon) themeToggleIcon.textContent = isDark ? '☀️' : '🌙';
+            if (themeToggleLabel) themeToggleLabel.textContent = isDark ? 'Light' : 'Dark';
+            localStorage.setItem('chatTheme', isDark ? 'dark' : 'light');
+        }
+
+        applyTheme(localStorage.getItem('chatTheme') || 'light');
+        if (themeToggleBtn) {
+            themeToggleBtn.addEventListener('click', () => {
+                const current = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+                applyTheme(current === 'dark' ? 'light' : 'dark');
+            });
+        }
 
         // ================= ATS CHECKER MODAL LOGIC =================
         const atsModalOverlay = document.getElementById('atsModalOverlay');
