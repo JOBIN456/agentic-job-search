@@ -20,6 +20,7 @@ app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 app.include_router(router.router_frontend)
 app.include_router(router.router_admin)
+app.include_router(router.ai_router)
 
 
 app.add_middleware(
