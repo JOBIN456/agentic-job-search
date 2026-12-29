@@ -1,0 +1,177 @@
+import json
+import os
+from typing import Literal, TypedDict
+
+from dotenv import load_dotenv
+from langchain_groq import ChatGroq
+from langgraph.graph import END, START, StateGraph
+
+from job_fetch import _extract_json_text, fetch_and_summarize_jobs
+
+load_dotenv()
+
+CHAT_MODEL = "openai/gpt-oss-20b"
+_JOB_KEYWORDS = ("job", "opening", "vacanc", "hiring", "position")
+
+
+class ChatState(TypedDict):
+    message: str
+    groq_api_key: str
+    # Saved candidate profile values (may be empty strings)
+    profile_job_title: str
+    profile_location: str
+    profile_experience: str | None
+    # Filled by the validator node
+    route: Literal["general", "job_search"]
+    job_title: str
+    location: str
+    # Filled by the answering node
+    reply: str
+
+
+def _llm(state: ChatState, **kwargs) -> ChatGroq:
+    return ChatGroq(model=CHAT_MODEL, api_key=state["groq_api_key"], temperature=0, **kwargs)
+
+
+def _validate_question(state: ChatState) -> dict:
+    """Classify the message and pull out any job title / location the user asked for."""
+    prompt = (
+        "You route messages for a job search assistant. You have no tools: never call a tool or "
+        "function and never try to search yourself. Return ONLY a JSON object with keys:\n"
+        '  "route": "job_search" if the user wants job openings found, searched, matched or shown, '
+        "including asking for jobs in a different city/country or for a different role. "
+        'Otherwise "general" (greetings, career advice, CV or interview questions, anything else).\n'
+        '  "location": the place the user wants jobs in, or "" if they did not name one.\n'
+        '  "job_title": the role the user wants, or "" if they did not name one.\n\n'
+        f"Saved profile: job title = {state['profile_job_title'] or 'none'}, "
+        f"location = {state['profile_location'] or 'none'}\n"
+        f"User message: {state['message']}"
+    )
+    try:
+        response = _llm(state, max_tokens=512).bind(
+            response_format={"type": "json_object"}
+        ).invoke(prompt)
+        data = json.loads(_extract_json_text(response.content))
+    except Exception:
+        # Classifier failed: fall back to a keyword check so job requests still get searched.
+        text = state["message"].lower()
+        wants_jobs = any(word in text for word in _JOB_KEYWORDS)
+        data = {"route": "job_search" if wants_jobs else "general"}
+
+    route = "job_search" if data.get("route") == "job_search" else "general"
+    return {
+        "route": route,
+        "job_title": str(data.get("job_title") or "").strip(),
+        "location": str(data.get("location") or "").strip(),
+    }
+
+
+def _general_node(state: ChatState) -> dict:
+    """Answer general questions directly with the LLM."""
+    system = (
+        "You are JobFetcher Agent, a friendly career assistant. Answer concisely in Markdown. "
+        "You have no tools: never call a tool or function, and answer only from your own knowledge. "
+        "Do not invent job listings; if the user wants live openings, tell them to ask for jobs "
+        "by role and location (for example \"Python developer jobs in Bangalore\").\n"
+        f"Candidate profile: job title = {state['profile_job_title'] or 'not set'}, "
+        f"location = {state['profile_location'] or 'not set'}, "
+        f"experience = {state['profile_experience'] or 'not set'}."
+    )
+    messages = [("system", system), ("human", state["message"])]
+    llm = _llm(state, max_tokens=1024)
+    try:
+        response = llm.invoke(messages)
+    except Exception as e:
+        # Groq rejects the request when the model tries to call a tool; retry once.
+        if "tool_use_failed" not in str(e):
+            raise
+        response = llm.invoke(messages)
+    reply = _extract_json_text(response.content)
+    return {"reply": reply or "Sorry, I could not come up with an answer. Please try rephrasing."}
+
+
+def _format_jobs(job_title: str, location: str, summary: dict) -> str:
+    jobs = summary.get("jobs") or []
+    md = f"### Jobs for **{job_title}** ({location or 'Anywhere'})\n\n"
+    md += f"{summary.get('overall_summary') or ''}\n\n"
+    if not jobs:
+        return md + "*No job openings were returned for this query.*"
+
+    for idx, job in enumerate(jobs, start=1):
+        skills = ", ".join(job.get("key_skills") or []) or "Not listed"
+        md += f"**{idx}. {job.get('title')}** — *{job.get('company')}* ({job.get('location')})\n"
+        md += f"- **Experience:** {job.get('experience_required') or 'Not specified'}\n"
+        md += f"- **Skills:** {skills}\n"
+        md += f"- {job.get('summary')}\n"
+        if job.get("apply_link"):
+            md += f"- [Apply Now]({job['apply_link']})\n"
+        md += "\n"
+    return md.strip()
+
+
+def _job_search_node(state: ChatState) -> dict:
+    """Search jobs, using the place/role from the message over the saved profile."""
+    job_title = state["job_title"] or state["profile_job_title"]
+    location = state["location"] or state["profile_location"]
+
+    if not job_title:
+        return {
+            "reply": (
+                "I need a job title to search. Tell me the role (for example "
+                "*\"Python developer jobs in Bangalore\"*) or add it to your "
+                "[Candidate Profile](/cv_details)."
+            )
+        }
+
+    try:
+        summary = fetch_and_summarize_jobs(
+            job_title=job_title,
+            location=location,
+            experience=state["profile_experience"],
+            groq_api_key=state["groq_api_key"],
+        )
+    except Exception as e:
+        return {"reply": f"**Could not fetch jobs:** {e}"}
+
+    return {"reply": _format_jobs(job_title, location, summary)}
+
+
+_builder = StateGraph(ChatState)
+_builder.add_node("validate_question", _validate_question)
+_builder.add_node("general", _general_node)
+_builder.add_node("job_search", _job_search_node)
+_builder.add_edge(START, "validate_question")
+_builder.add_conditional_edges(
+    "validate_question",
+    lambda state: state["route"],
+    {"general": "general", "job_search": "job_search"},
+)
+_builder.add_edge("general", END)
+_builder.add_edge("job_search", END)
+chat_graph = _builder.compile()
+
+
+def run_chat(
+    message: str,
+    job_title: str = "",
+    location: str = "",
+    experience: str | None = None,
+    groq_api_key: str | None = None,
+) -> dict:
+    """Run the chat graph and return {"reply", "route"}."""
+    effective_groq_key = groq_api_key or os.getenv("GROQ_API_KEY")
+    if not effective_groq_key:
+        raise ValueError("GROQ_API_KEY is not configured")
+
+    result = chat_graph.invoke({
+        "message": message,
+        "groq_api_key": effective_groq_key,
+        "profile_job_title": job_title,
+        "profile_location": location,
+        "profile_experience": experience,
+        "route": "general",
+        "job_title": "",
+        "location": "",
+        "reply": "",
+    })
+    return {"reply": result["reply"], "route": result["route"]}
