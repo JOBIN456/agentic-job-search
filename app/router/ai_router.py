@@ -2,12 +2,14 @@ import os
 import tempfile
 from dotenv import load_dotenv
 from fastapi import APIRouter, Form, UploadFile, File, HTTPException, Depends
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from database import get_db
 from models import User
 from user_auth import require_user
 from ats_checker import check_ats_from_pdf
+from chat_agent import run_chat
 from job_fetch import fetch_and_summarize_jobs
 from resume_fetch import fetch_resume
 from .router import _get_user_profile
@@ -58,6 +60,33 @@ def match_jobs_for_user(
         raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to fetch matching jobs: {str(e)}")
+
+
+class ChatMessageRequest(BaseModel):
+    message: str
+
+
+@ai_router.post("/chat/message")
+def chat_message(
+    body: ChatMessageRequest,
+    user: User = Depends(require_user),
+    db: Session = Depends(get_db),
+):
+    message = body.message.strip()
+    if not message:
+        raise HTTPException(status_code=400, detail="Message is required.")
+
+    profile = _get_user_profile(db, user)
+    try:
+        return run_chat(
+            message=message,
+            job_title=((profile.job_title if profile else "") or "").strip(),
+            location=((profile.location if profile else "") or "").strip(),
+            experience=profile.experience if profile else None,
+            groq_api_key=effective_groq_key,
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Chat failed: {str(e)}")
 
 
 @ai_router.post("/api/ats-check")
