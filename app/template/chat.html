@@ -2342,23 +2342,16 @@
 
                 removeTypingIndicator();
 
+                const data = await response.json().catch(() => ({}));
                 if (response.ok) {
-                    const data = await response.json();
-                    const reply = data.reply || data.response || data.message || 'I have analyzed your request.';
-                    appendMessage('bot', reply);
+                    appendMessage('bot', data.reply || 'Sorry, I could not come up with an answer.');
                 } else {
-                    // Smart preview response explaining capabilities
-                    appendMessage(
-                        'bot',
-                        `**JobFetcher Agent received:** "${message}"\n\nI am configured to search real-time matching jobs using your **Apify Key** and extract CV insights using your **Groq LLM Key**.\n\n### Next Steps:\n- Ensure you have uploaded your CV at [Candidate Profile](/cv_details)\n- Once the backend POST \`/chat/message\` endpoint is live, I will stream verified openings directly into this interface.`
-                    );
+                    const detail = typeof data.detail === 'string' ? data.detail : 'Unknown error';
+                    appendMessage('bot', `**Something went wrong:** ${detail}`);
                 }
             } catch (err) {
                 removeTypingIndicator();
-                appendMessage(
-                    'bot',
-                    `**JobFetcher Agent received:** "${message}"\n\nI am ready to match jobs once the \`/chat/message\` backend handler is active.\n\n*Tip:* You can verify your uploaded resume details anytime on the [CV Profile Page](/cv_details).`
-                );
+                appendMessage('bot', '**Network error:** Could not reach the chat service.');
             } finally {
                 isWaiting = false;
                 handleInputResize();
