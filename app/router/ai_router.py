@@ -1,7 +1,7 @@
 import os
 import tempfile
 from dotenv import load_dotenv
-from fastapi import APIRouter, Form, UploadFile, File, HTTPException, Depends
+from fastapi import APIRouter, Form, UploadFile, File, HTTPException, Depends, Request
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
@@ -69,6 +69,7 @@ class ChatMessageRequest(BaseModel):
 @ai_router.post("/chat/message")
 def chat_message(
     body: ChatMessageRequest,
+    request: Request,
     user: User = Depends(require_user),
     db: Session = Depends(get_db),
 ):
@@ -77,16 +78,25 @@ def chat_message(
         raise HTTPException(status_code=400, detail="Message is required.")
 
     profile = _get_user_profile(db, user)
+    session = request.session
+    # A location changed in chat is kept for this login session and overrides the profile one.
+    location = session.get("chat_location") or ((profile.location if profile else "") or "").strip()
     try:
-        return run_chat(
+        result = run_chat(
             message=message,
             job_title=((profile.job_title if profile else "") or "").strip(),
-            location=((profile.location if profile else "") or "").strip(),
+            location=location,
             experience=profile.experience if profile else None,
             groq_api_key=effective_groq_key,
+            awaiting_location=bool(session.get("chat_awaiting_location")),
         )
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Chat failed: {str(e)}")
+
+    session["chat_awaiting_location"] = result["awaiting_location"]
+    if result["new_location"]:
+        session["chat_location"] = result["new_location"]
+    return result
 
 
 @ai_router.post("/api/ats-check")
