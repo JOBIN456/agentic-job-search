@@ -15,6 +15,8 @@ CHAT_MODEL = "openai/gpt-oss-20b"
 _JOB_KEYWORDS = ("job", "opening", "vacanc", "hiring", "position")
 _LOCATION_KEYWORDS = ("location", "place", "city", "relocat")
 _ROUTES = ("general", "job_search", "change_location")
+# How many earlier messages of the conversation the model gets to see as memory.
+HISTORY_TURNS = 10
 
 
 class NewLocation(BaseModel):
@@ -50,6 +52,8 @@ def _valid_location(value) -> str:
 class ChatState(TypedDict):
     message: str
     groq_api_key: str
+    # Earlier turns of this conversation, oldest first: [{"role": "user" | "bot", "content": str}]
+    history: list[dict]
     # True when the previous bot reply asked the user which location they want
     awaiting_location: bool
     # Saved candidate profile values (may be empty strings)
@@ -71,6 +75,29 @@ def _llm(state: ChatState, **kwargs) -> ChatGroq:
     return ChatGroq(model=CHAT_MODEL, api_key=state["groq_api_key"], temperature=0, **kwargs)
 
 
+def _clip(text: str, max_chars: int) -> str:
+    text = text or ""
+    return text if len(text) <= max_chars else text[:max_chars] + " …"
+
+
+def _history_messages(state: ChatState, limit: int = HISTORY_TURNS, max_chars: int = 1500) -> list:
+    """Recent conversation turns as LangChain (role, content) messages."""
+    return [
+        ("human" if turn.get("role") == "user" else "ai", _clip(turn.get("content"), max_chars))
+        for turn in (state.get("history") or [])[-limit:]
+        if turn.get("content")
+    ]
+
+
+def _history_transcript(state: ChatState, limit: int = 6, max_chars: int = 300) -> str:
+    """Short plain-text transcript of recent turns for the routing prompt."""
+    lines = [
+        f"{'User' if role == 'human' else 'Assistant'}: {content}"
+        for role, content in _history_messages(state, limit, max_chars)
+    ]
+    return "\n".join(lines)
+
+
 def _validate_question(state: ChatState) -> dict:
     """Classify the message and pull out any job title / location the user asked for."""
     prompt = (
@@ -88,6 +115,14 @@ def _validate_question(state: ChatState) -> dict:
         prompt += (
             "The assistant just asked the user which location they want. If the message is a "
             'place name, use route "change_location" with that place as "location".\n'
+        )
+    transcript = _history_transcript(state)
+    if transcript:
+        prompt += (
+            "Earlier conversation, for context only. Use it to resolve follow-ups such as "
+            '"what about Dubai?" or "show more like those" (reuse the role or place discussed '
+            "earlier), but classify only the new user message.\n"
+            f"{transcript}\n\n"
         )
     prompt += (
         f"Saved profile: job title = {state['profile_job_title'] or 'none'}, "
@@ -135,14 +170,15 @@ def _general_node(state: ChatState) -> dict:
     """Answer general questions directly with the LLM."""
     system = (
         "You are JobFetcher Agent, a friendly career assistant. Answer concisely in Markdown. "
-        "You have no tools: never call a tool or function, and answer only from your own knowledge. "
+        "You have no tools: never call a tool or function, and answer only from your own knowledge "
+        "and the earlier messages of this conversation, which you remember. "
         "Do not invent job listings; if the user wants live openings, tell them to ask for jobs "
         "by role and location (for example \"Python developer jobs in Bangalore\").\n"
         f"Candidate profile: job title = {state['profile_job_title'] or 'not set'}, "
         f"location = {state['profile_location'] or 'not set'}, "
         f"experience = {state['profile_experience'] or 'not set'}."
     )
-    messages = [("system", system), ("human", state["message"])]
+    messages = [("system", system), *_history_messages(state), ("human", state["message"])]
     llm = _llm(state, max_tokens=1024)
     try:
         response = llm.invoke(messages)
@@ -252,8 +288,11 @@ def run_chat(
     experience: str | None = None,
     groq_api_key: str | None = None,
     awaiting_location: bool = False,
+    history: list[dict] | None = None,
 ) -> dict:
     """Run the chat graph.
+
+    history is the earlier turns of the conversation (oldest first), used as chat memory.
 
     Returns {"reply", "route", "awaiting_location", "new_location"}; new_location is the
     validated place when the user changed their search location, else None.
@@ -265,6 +304,7 @@ def run_chat(
     result = chat_graph.invoke({
         "message": message,
         "groq_api_key": effective_groq_key,
+        "history": history or [],
         "awaiting_location": awaiting_location,
         "profile_job_title": job_title,
         "profile_location": location,

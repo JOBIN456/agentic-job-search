@@ -283,6 +283,107 @@
             padding-right: 4px;
         }
 
+        /* Capabilities keep their natural height so the chat history list gets the free space */
+        .sidebar-topics {
+            flex: 0 0 auto;
+            overflow: visible;
+        }
+
+        /* Chat History list */
+        .history-list {
+            min-height: 60px;
+            gap: 2px;
+        }
+
+        .history-empty {
+            font-size: 12.5px;
+            color: var(--text-muted);
+            padding: 8px 12px;
+            line-height: 1.5;
+        }
+
+        .history-item {
+            display: flex;
+            align-items: center;
+            border-radius: 12px;
+            border: 1px solid transparent;
+            transition: background 0.2s ease, border-color 0.2s ease;
+        }
+
+        .history-item:hover {
+            background: var(--surface-glass);
+            border-color: var(--border-glass);
+        }
+
+        .history-item.active {
+            background: var(--accent-tint-bg);
+            border-color: var(--accent-tint-border);
+        }
+
+        .history-open {
+            flex: 1;
+            min-width: 0;
+            text-align: left;
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            font-family: inherit;
+            padding: 9px 4px 9px 12px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .history-item.active .history-open {
+            color: var(--accent-tint-text);
+        }
+
+        .history-title {
+            font-size: 13px;
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .history-date {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .history-delete {
+            flex-shrink: 0;
+            width: 28px;
+            height: 28px;
+            margin-right: 6px;
+            border: none;
+            border-radius: 8px;
+            background: transparent;
+            color: var(--text-muted);
+            font-size: 13px;
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity 0.2s ease, background 0.2s ease, color 0.2s ease;
+        }
+
+        .history-item:hover .history-delete,
+        .history-item.active .history-delete,
+        .history-delete:focus-visible {
+            opacity: 1;
+        }
+
+        .history-delete:hover {
+            background: rgba(239, 68, 68, 0.14);
+            color: #ef4444;
+        }
+
+        @media (hover: none) {
+            .history-delete {
+                opacity: 1;
+            }
+        }
+
         .topic-pill {
             width: 100%;
             text-align: left;
@@ -1804,9 +1905,15 @@
                 </div>
             </button>
 
+            <!-- Chat History Section -->
+            <div class="sidebar-section-title">Chat History</div>
+            <div class="sidebar-content history-list" id="historyList" aria-label="Previous conversations">
+                <div class="history-empty">Loading chats...</div>
+            </div>
+
             <!-- Quick Topics Section -->
             <div class="sidebar-section-title">Explore Capabilities</div>
-            <div class="sidebar-content" id="quickTopics">
+            <div class="sidebar-content sidebar-topics" id="quickTopics">
                 <button type="button" class="topic-pill" id="matchJobsSidebarBtn">
                     <span class="topic-icon">🎯</span>
                     <span class="topic-text">Match jobs to my CV</span>
@@ -1887,7 +1994,7 @@
                 </div>
 
                 <div class="header-actions">
-                    <button type="button" class="btn-action" id="clearChatBtn" title="Clear this chat">
+                    <button type="button" class="btn-action" id="clearChatBtn" title="Clear the screen and start a new chat (this one stays in Chat History)">
                         <svg viewBox="0 0 24 24">
                             <polyline points="3 6 5 6 21 6"></polyline>
                             <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2">
@@ -2099,7 +2206,12 @@
         const clearChatBtn = document.getElementById('clearChatBtn');
         const scrollBottomBtn = document.getElementById('scrollBottomBtn');
 
+        const historyList = document.getElementById('historyList');
+        const CURRENT_CHAT_KEY = 'jobfetcher_current_chat';
+
         let isWaiting = false;
+        // Id of the saved conversation on screen; null while the chat is new and unsaved
+        let currentConversationId = null;
 
         // Toggle Sidebar on Mobile
         function setSidebarOpen(open) {
@@ -2133,6 +2245,15 @@
         // Time helper
         function getCurrentTime() {
             return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        }
+
+        // Time label for a saved message: time only for today, date + time for older ones
+        function formatSavedTime(iso) {
+            const date = new Date(iso);
+            if (isNaN(date)) return '';
+            const time = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            if (date.toDateString() === new Date().toDateString()) return time;
+            return `${date.toLocaleDateString([], { day: 'numeric', month: 'short' })}, ${time}`;
         }
 
         // Scroll helper
@@ -2226,7 +2347,7 @@
         };
 
         // Append Message Row
-        function appendMessage(role, contentText) {
+        function appendMessage(role, contentText, sentAt) {
             if (welcomeView && welcomeView.parentNode) {
                 welcomeView.style.display = 'none';
             }
@@ -2262,7 +2383,7 @@
             meta.className = 'msg-footer';
 
             const timeLabel = document.createElement('span');
-            timeLabel.textContent = getCurrentTime();
+            timeLabel.textContent = sentAt ? formatSavedTime(sentAt) : getCurrentTime();
             meta.appendChild(timeLabel);
 
             if (role === 'bot') {
@@ -2337,7 +2458,7 @@
                 const response = await fetch('/chat/message', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ message })
+                    body: JSON.stringify({ message, conversation_id: currentConversationId })
                 });
 
                 removeTypingIndicator();
@@ -2345,6 +2466,15 @@
                 const data = await response.json().catch(() => ({}));
                 if (response.ok) {
                     appendMessage('bot', data.reply || 'Sorry, I could not come up with an answer.');
+                    if (data.conversation_id) {
+                        setCurrentConversation(data.conversation_id);
+                        loadConversations();
+                    }
+                } else if (response.status === 404 && currentConversationId) {
+                    // The saved chat was deleted elsewhere; the next message starts a new one.
+                    setCurrentConversation(null);
+                    loadConversations();
+                    appendMessage('bot', '**This chat no longer exists.** Send your message again to start a new one.');
                 } else {
                     const detail = typeof data.detail === 'string' ? data.detail : 'Unknown error';
                     appendMessage('bot', `**Something went wrong:** ${detail}`);
@@ -2426,6 +2556,7 @@
                 }
 
                 appendMessage('bot', md.trim());
+                await logExchange(userMsg, md.trim());
             } catch (err) {
                 removeTypingIndicator();
                 appendMessage('bot', '**Network error:** Failed to fetch matching jobs.');
@@ -2440,9 +2571,152 @@
         if (matchJobsSidebarBtn) matchJobsSidebarBtn.addEventListener('click', matchJobsForUser);
         if (matchJobsStarterBtn) matchJobsStarterBtn.addEventListener('click', matchJobsForUser);
 
-        // Clear Chat / New Chat
-        function clearConversation() {
+        // ---------- Chat History (saved conversations) ----------
+        function setCurrentConversation(id) {
+            currentConversationId = id || null;
+            try {
+                if (currentConversationId) {
+                    localStorage.setItem(CURRENT_CHAT_KEY, String(currentConversationId));
+                } else {
+                    localStorage.removeItem(CURRENT_CHAT_KEY);
+                }
+            } catch (err) { /* storage unavailable: the chat just won't reopen after a reload */ }
+            historyList.querySelectorAll('.history-item').forEach((item) => {
+                item.classList.toggle('active', Number(item.dataset.id) === currentConversationId);
+            });
+        }
+
+        function clearMessageRows() {
             chatMessages.querySelectorAll('.message-row').forEach((row) => row.remove());
+        }
+
+        function showHistoryNote(text) {
+            historyList.innerHTML = '';
+            const note = document.createElement('div');
+            note.className = 'history-empty';
+            note.textContent = text;
+            historyList.appendChild(note);
+        }
+
+        function renderConversations(conversations) {
+            if (!conversations.length) {
+                showHistoryNote('No saved chats yet. Your conversations will appear here.');
+                return;
+            }
+            historyList.innerHTML = '';
+            conversations.forEach((conv) => {
+                const item = document.createElement('div');
+                item.className = 'history-item';
+                item.dataset.id = conv.id;
+                item.classList.toggle('active', conv.id === currentConversationId);
+
+                const openBtn = document.createElement('button');
+                openBtn.type = 'button';
+                openBtn.className = 'history-open';
+                openBtn.title = conv.title;
+                const title = document.createElement('span');
+                title.className = 'history-title';
+                title.textContent = conv.title;
+                const date = document.createElement('span');
+                date.className = 'history-date';
+                date.textContent = conv.updated_at ? formatSavedTime(conv.updated_at) : '';
+                openBtn.appendChild(title);
+                openBtn.appendChild(date);
+                openBtn.addEventListener('click', () => openConversation(conv.id));
+
+                const deleteBtn = document.createElement('button');
+                deleteBtn.type = 'button';
+                deleteBtn.className = 'history-delete';
+                deleteBtn.title = 'Delete this chat';
+                deleteBtn.setAttribute('aria-label', `Delete chat: ${conv.title}`);
+                deleteBtn.textContent = '✕';
+                deleteBtn.addEventListener('click', () => deleteConversation(conv.id, conv.title));
+
+                item.appendChild(openBtn);
+                item.appendChild(deleteBtn);
+                historyList.appendChild(item);
+            });
+        }
+
+        async function loadConversations() {
+            try {
+                const res = await fetch('/chat/conversations');
+                if (!res.ok) throw new Error('failed');
+                const data = await res.json();
+                renderConversations(Array.isArray(data.conversations) ? data.conversations : []);
+            } catch (err) {
+                showHistoryNote('Could not load your chat history.');
+            }
+        }
+
+        async function openConversation(id) {
+            if (isWaiting) return;
+            setSidebarOpen(false);
+            if (id === currentConversationId && chatMessages.querySelector('.message-row')) return;
+
+            isWaiting = true;
+            handleInputResize();
+            try {
+                const res = await fetch(`/chat/conversations/${id}`);
+                if (!res.ok) {
+                    // Deleted, or it belongs to another account that used this browser.
+                    if (id === currentConversationId || !currentConversationId) setCurrentConversation(null);
+                    if (res.status === 404) loadConversations();
+                    return;
+                }
+                const data = await res.json();
+                clearMessageRows();
+                (data.messages || []).forEach((m) => {
+                    appendMessage(m.role === 'user' ? 'user' : 'bot', m.content, m.created_at);
+                });
+                if (!(data.messages || []).length && welcomeView) welcomeView.style.display = 'block';
+                setCurrentConversation(data.id);
+                scrollToBottom(false);
+            } catch (err) {
+                appendMessage('bot', '**Network error:** Could not load that chat.');
+            } finally {
+                isWaiting = false;
+                handleInputResize();
+            }
+        }
+
+        async function deleteConversation(id, title) {
+            if (isWaiting) return;
+            if (!confirm(`Delete the chat "${title}"? This cannot be undone.`)) return;
+            try {
+                const res = await fetch(`/chat/conversations/${id}`, { method: 'DELETE' });
+                if (!res.ok && res.status !== 404) throw new Error('failed');
+                if (id === currentConversationId) clearConversation();
+            } catch (err) {
+                alert('Could not delete that chat. Please try again.');
+            }
+            loadConversations();
+        }
+
+        // Save an exchange that did not go through /chat/message (the Match Jobs button)
+        async function logExchange(userMessage, botReply) {
+            try {
+                const res = await fetch('/chat/conversations/log', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        user_message: userMessage,
+                        bot_reply: botReply,
+                        conversation_id: currentConversationId
+                    })
+                });
+                if (!res.ok) return;
+                const data = await res.json();
+                setCurrentConversation(data.conversation_id);
+                loadConversations();
+            } catch (err) { /* history is best-effort; the reply is already on screen */ }
+        }
+
+        // Clear Chat / New Chat: the saved chat stays in Chat History
+        function clearConversation() {
+            if (isWaiting) return;
+            clearMessageRows();
+            setCurrentConversation(null);
             if (welcomeView) {
                 welcomeView.style.display = 'block';
             }
@@ -2454,6 +2728,18 @@
 
         newChatBtn.addEventListener('click', clearConversation);
         clearChatBtn.addEventListener('click', clearConversation);
+
+        // Load the history list, then reopen the chat that was on screen before a reload
+        (async function initChatHistory() {
+            let savedId = null;
+            try { savedId = Number(localStorage.getItem(CURRENT_CHAT_KEY)) || null; } catch (err) { }
+            await loadConversations();
+            if (savedId && historyList.querySelector(`.history-item[data-id="${savedId}"]`)) {
+                openConversation(savedId);
+            } else if (savedId) {
+                setCurrentConversation(null);
+            }
+        })();
 
         // Fetch logged-in user's location, job_title, and full details
         window.currentUserProfile = null;
