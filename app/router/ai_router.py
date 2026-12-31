@@ -230,6 +230,10 @@ def chat_message(
     location = session.get("chat_location") or ((profile.location if profile else "") or "").strip()
     # The "which location?" question only applies to the conversation it was asked in.
     awaiting_location = bool(conversation) and session.get("chat_awaiting_conv") == conversation.id
+    # Same for the "search in the new location?" question asked after a location change.
+    awaiting_search_confirm = (
+        bool(conversation) and session.get("chat_confirm_conv") == conversation.id
+    )
     try:
         result = run_chat(
             message=message,
@@ -239,12 +243,14 @@ def chat_message(
             groq_api_key=effective_groq_key,
             awaiting_location=awaiting_location,
             history=history,
+            awaiting_search_confirm=awaiting_search_confirm,
         )
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Chat failed: {str(e)}")
 
     conversation = _save_exchange(db, user, conversation, message, result["reply"])
     session["chat_awaiting_conv"] = conversation.id if result["awaiting_location"] else None
+    session["chat_confirm_conv"] = conversation.id if result["awaiting_search_confirm"] else None
     if result["new_location"]:
         session["chat_location"] = result["new_location"]
     return {**result, "conversation_id": conversation.id, "title": conversation.title}
