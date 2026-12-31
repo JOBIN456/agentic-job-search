@@ -17,15 +17,6 @@ _LOCATION_KEYWORDS = ("location", "place", "city", "relocat")
 _ROUTES = ("general", "job_search", "change_location")
 # How many earlier messages of the conversation the model gets to see as memory.
 HISTORY_TURNS = 10
-# Plain answers to "do you want me to search in this place?" that need no LLM call.
-_YES_WORDS = {
-    "yes", "y", "yeah", "yep", "yup", "ya", "ok", "okay", "sure", "please", "yes please",
-    "go", "go ahead", "do it", "search", "yes search", "of course", "alright",
-}
-_NO_WORDS = {
-    "no", "n", "nope", "nah", "not now", "no thanks", "no thank you", "later", "cancel",
-    "dont", "don't", "stop", "skip",
-}
 
 
 class NewLocation(BaseModel):
@@ -112,12 +103,16 @@ def _history_transcript(state: ChatState, limit: int = 6, max_chars: int = 300) 
 def _validate_question(state: ChatState) -> dict:
     """Classify the message and pull out any job title / location the user asked for."""
     if state["awaiting_search_confirm"]:
-        # A bare yes/no to "search in the new location?" is answered without the classifier.
-        answer = " ".join(state["message"].lower().replace(",", " ").split()).strip(" .!?")
-        if answer in _YES_WORDS:
-            return {"route": "job_search", "job_title": "", "location": "", "location_rejected": False}
-        if answer in _NO_WORDS:
-            return {"route": "skip_search", "job_title": "", "location": "", "location_rejected": False}
+        # The chat shows Yes / No buttons under the question; they send exactly "Yes" or "No".
+        # Anything else the user types instead goes through the classifier below.
+        answer = state["message"].strip().lower()
+        if answer in ("yes", "no"):
+            return {
+                "route": "job_search" if answer == "yes" else "skip_search",
+                "job_title": "",
+                "location": "",
+                "location_rejected": False,
+            }
 
     prompt = (
         "You route messages for a job search assistant. You have no tools: never call a tool or "
