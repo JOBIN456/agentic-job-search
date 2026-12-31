@@ -2191,6 +2191,7 @@
         </div>
     </div>
 
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
         // DOM Elements
         const sidebar = document.getElementById('sidebar');
@@ -2682,13 +2683,44 @@
 
         async function deleteConversation(id, title) {
             if (isWaiting) return;
-            if (!confirm(`Delete the chat "${title}"? This cannot be undone.`)) return;
+            // Match the popup to the current light/dark theme
+            const css = getComputedStyle(document.documentElement);
+            const swalTheme = {
+                background: css.getPropertyValue('--bg-card').trim(),
+                color: css.getPropertyValue('--text-primary').trim()
+            };
+            const result = await Swal.fire({
+                ...swalTheme,
+                title: 'Delete this chat?',
+                text: `"${title}" will be permanently deleted. This cannot be undone.`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, delete',
+                cancelButtonText: 'Cancel',
+                confirmButtonColor: '#dc2626',
+                reverseButtons: true
+            });
+            if (!result.isConfirmed) return;
             try {
                 const res = await fetch(`/chat/conversations/${id}`, { method: 'DELETE' });
                 if (!res.ok && res.status !== 404) throw new Error('failed');
                 if (id === currentConversationId) clearConversation();
+                Swal.fire({
+                    ...swalTheme,
+                    toast: true,
+                    position: 'top-end',
+                    icon: 'success',
+                    title: 'Chat deleted',
+                    showConfirmButton: false,
+                    timer: 1800
+                });
             } catch (err) {
-                alert('Could not delete that chat. Please try again.');
+                Swal.fire({
+                    ...swalTheme,
+                    icon: 'error',
+                    title: 'Could not delete',
+                    text: 'Could not delete that chat. Please try again.'
+                });
             }
             loadConversations();
         }
