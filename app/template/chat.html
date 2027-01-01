@@ -1218,40 +1218,6 @@
             transform: translateY(-1px);
         }
 
-        /* Yes / No quick replies under a bot question */
-        .quick-replies {
-            display: flex;
-            gap: 8px;
-            margin-top: 8px;
-        }
-
-        .quick-reply-btn {
-            background: var(--surface-glass);
-            border: 1px solid var(--border-glass-bright);
-            color: var(--text-primary);
-            font-size: 13px;
-            font-weight: 600;
-            padding: 7px 20px;
-            border-radius: 20px;
-            cursor: pointer;
-            transition: all 0.2s ease;
-        }
-
-        .quick-reply-btn:hover {
-            background: var(--surface-glass-hover);
-            transform: translateY(-1px);
-        }
-
-        .quick-reply-btn.yes {
-            background: var(--accent-tint-bg);
-            border-color: var(--accent-tint-border);
-            color: var(--accent-tint-text);
-        }
-
-        .quick-reply-btn.yes:hover {
-            background: var(--accent-tint-hover);
-        }
-
         /* The Main Floating Input Box */
         .composer-box {
             display: flex;
@@ -2419,27 +2385,6 @@
             return row;
         }
 
-        // Yes / No buttons under a bot question; a click sends that word as the user's reply
-        function removeQuickReplies() {
-            chatMessages.querySelectorAll('.quick-replies').forEach((el) => el.remove());
-        }
-
-        function addQuickReplies(row) {
-            const bar = document.createElement('div');
-            bar.className = 'quick-replies';
-            [['Yes', 'yes'], ['No', 'no']].forEach(([label, cls]) => {
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                btn.className = `quick-reply-btn ${cls}`;
-                btn.textContent = label;
-                btn.addEventListener('click', () => sendMessage(label));
-                bar.appendChild(btn);
-            });
-            const body = row.querySelector('.msg-body-wrapper');
-            body.insertBefore(bar, body.querySelector('.msg-footer'));
-            scrollToBottom();
-        }
-
         // Typing Indicator Animation
         function showTypingIndicator() {
             const row = document.createElement('div');
@@ -2476,7 +2421,6 @@
             if (!message || isWaiting) return;
 
             isWaiting = true;
-            removeQuickReplies();
             appendMessage('user', message);
 
             chatInput.value = '';
@@ -2494,8 +2438,7 @@
 
                 const data = await response.json().catch(() => ({}));
                 if (response.ok) {
-                    const botRow = appendMessage('bot', data.reply || 'Sorry, I could not come up with an answer.');
-                    if (data.awaiting_search_confirm) addQuickReplies(botRow);
+                    appendMessage('bot', data.reply || 'Sorry, I could not come up with an answer.');
                     if (data.conversation_id) {
                         setCurrentConversation(data.conversation_id);
                         loadConversations();
