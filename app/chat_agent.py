@@ -56,14 +56,12 @@ class ChatState(TypedDict):
     history: list[dict]
     # True when the previous bot reply asked the user which location they want
     awaiting_location: bool
-    # True when the previous bot reply asked "search for jobs in the new location?"
-    awaiting_search_confirm: bool
     # Saved candidate profile values (may be empty strings)
     profile_job_title: str
     profile_location: str
     profile_experience: str | None
     # Filled by the validator node
-    route: Literal["general", "job_search", "change_location", "skip_search"]
+    route: Literal["general", "job_search", "change_location"]
     job_title: str
     location: str  # validated place named in the message, or ""
     location_rejected: bool  # the user named a place but it failed validation
@@ -102,18 +100,6 @@ def _history_transcript(state: ChatState, limit: int = 6, max_chars: int = 300) 
 
 def _validate_question(state: ChatState) -> dict:
     """Classify the message and pull out any job title / location the user asked for."""
-    if state["awaiting_search_confirm"]:
-        # The chat shows Yes / No buttons under the question; they send exactly "Yes" or "No".
-        # Anything else the user types instead goes through the classifier below.
-        answer = state["message"].strip().lower()
-        if answer in ("yes", "no"):
-            return {
-                "route": "job_search" if answer == "yes" else "skip_search",
-                "job_title": "",
-                "location": "",
-                "location_rejected": False,
-            }
-
     prompt = (
         "You route messages for a job search assistant. You have no tools: never call a tool or "
         "function and never try to search yourself. Return ONLY a JSON object with keys:\n"
@@ -129,11 +115,6 @@ def _validate_question(state: ChatState) -> dict:
         prompt += (
             "The assistant just asked the user which location they want. If the message is a "
             'place name, use route "change_location" with that place as "location".\n'
-        )
-    if state["awaiting_search_confirm"]:
-        prompt += (
-            "The assistant just changed the job search location and asked whether to search for "
-            'jobs there. If the message agrees (in any wording), use route "job_search".\n'
         )
     transcript = _history_transcript(state)
     if transcript:
@@ -211,18 +192,9 @@ def _general_node(state: ChatState) -> dict:
 
 
 def _change_location_node(state: ChatState) -> dict:
-    """Ask for the new location if it is missing or invalid; otherwise accept it.
-
-    Accepting it does not search: the reply confirms the change and asks whether to search there.
-    """
+    """Ask for the new location if it is missing or invalid; otherwise accept it."""
     if state["location"]:
-        role = state["job_title"] or state["profile_job_title"]
-        jobs = f"**{role}** jobs" if role else "jobs"
-        reply = (
-            f"Done! Your job search location is now **{state['location']}**.\n\n"
-            f"Do you want me to search for {jobs} in **{state['location']}**?"
-        )
-        return {"reply": reply, "location_changed": True, "awaiting_location": False}
+        return {"location_changed": True, "awaiting_location": False}
 
     current = state["profile_location"] or "not set"
     if state["location_rejected"]:
@@ -236,16 +208,6 @@ def _change_location_node(state: ChatState) -> dict:
             "Which location should I search in instead?"
         )
     return {"reply": reply, "awaiting_location": True, "location_changed": False}
-
-
-def _skip_search_node(state: ChatState) -> dict:
-    """The user declined the search offered after a location change."""
-    return {
-        "reply": (
-            f"No problem, I won't search right now. Your location stays set to "
-            f"**{state['profile_location'] or 'not set'}** — just ask whenever you want jobs."
-        )
-    }
 
 
 def _format_jobs(job_title: str, location: str, summary: dict) -> str:
@@ -271,10 +233,13 @@ def _job_search_node(state: ChatState) -> dict:
     """Search jobs, using the place/role from the message over the saved profile."""
     job_title = state["job_title"] or state["profile_job_title"]
     location = state["location"] or state["profile_location"]
+    prefix = (
+        f"Job search location changed to **{location}**.\n\n" if state["location_changed"] else ""
+    )
 
     if not job_title:
         return {
-            "reply": (
+            "reply": prefix + (
                 "I need a job title to search. Tell me the role (for example "
                 "*\"Python developer jobs in Bangalore\"*) or add it to your "
                 "[Candidate Profile](/cv_details)."
@@ -289,9 +254,9 @@ def _job_search_node(state: ChatState) -> dict:
             groq_api_key=state["groq_api_key"],
         )
     except Exception as e:
-        return {"reply": f"**Could not fetch jobs:** {e}"}
+        return {"reply": prefix + f"**Could not fetch jobs:** {e}"}
 
-    return {"reply": _format_jobs(job_title, location, summary)}
+    return {"reply": prefix + _format_jobs(job_title, location, summary)}
 
 
 _builder = StateGraph(ChatState)
@@ -299,22 +264,18 @@ _builder.add_node("validate_question", _validate_question)
 _builder.add_node("general", _general_node)
 _builder.add_node("change_location", _change_location_node)
 _builder.add_node("job_search", _job_search_node)
-_builder.add_node("skip_search", _skip_search_node)
 _builder.add_edge(START, "validate_question")
 _builder.add_conditional_edges(
     "validate_question",
     lambda state: state["route"],
-    {
-        "general": "general",
-        "job_search": "job_search",
-        "change_location": "change_location",
-        "skip_search": "skip_search",
-    },
+    {"general": "general", "job_search": "job_search", "change_location": "change_location"},
 )
-# Changing the location never searches by itself: the node asks first and the user's "yes"
-# on the next message is routed to the job search.
-_builder.add_edge("change_location", END)
-_builder.add_edge("skip_search", END)
+# A valid new location goes straight on to the job search; otherwise the node asked for one.
+_builder.add_conditional_edges(
+    "change_location",
+    lambda state: "job_search" if state["location_changed"] else END,
+    {"job_search": "job_search", END: END},
+)
 _builder.add_edge("general", END)
 _builder.add_edge("job_search", END)
 chat_graph = _builder.compile()
@@ -328,15 +289,13 @@ def run_chat(
     groq_api_key: str | None = None,
     awaiting_location: bool = False,
     history: list[dict] | None = None,
-    awaiting_search_confirm: bool = False,
 ) -> dict:
     """Run the chat graph.
 
     history is the earlier turns of the conversation (oldest first), used as chat memory.
 
-    Returns {"reply", "route", "awaiting_location", "awaiting_search_confirm", "new_location"};
+    Returns {"reply", "route", "awaiting_location", "new_location"};
     new_location is the validated place when the user changed their search location, else None.
-    awaiting_search_confirm is True when the reply asked whether to search in that new place.
     """
     effective_groq_key = groq_api_key or os.getenv("GROQ_API_KEY")
     if not effective_groq_key:
@@ -347,7 +306,6 @@ def run_chat(
         "groq_api_key": effective_groq_key,
         "history": history or [],
         "awaiting_location": awaiting_location,
-        "awaiting_search_confirm": awaiting_search_confirm,
         "profile_job_title": job_title,
         "profile_location": location,
         "profile_experience": experience,
@@ -358,12 +316,10 @@ def run_chat(
         "location_changed": False,
         "reply": "",
     })
-    changing = result["route"] == "change_location"
-    asked = changing and not result["location_changed"]
+    asked = result["route"] == "change_location" and not result["location_changed"]
     return {
         "reply": result["reply"],
         "route": result["route"],
         "awaiting_location": asked,
-        "awaiting_search_confirm": changing and result["location_changed"],
         "new_location": result["location"] if result["location_changed"] else None,
     }
