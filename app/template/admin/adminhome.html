@@ -6,6 +6,20 @@
 
     <title>Admin Dashboard</title>
 
+    <script>
+        // Apply the saved theme before first paint to avoid a flash
+        (function () {
+            var saved = null;
+            try { saved = localStorage.getItem('adminTheme'); } catch (err) { }
+            if (!saved) {
+                saved = window.matchMedia &&
+                    window.matchMedia('(prefers-color-scheme: dark)').matches
+                    ? 'dark' : 'light';
+            }
+            document.documentElement.setAttribute('data-theme', saved);
+        })();
+    </script>
+
     <style>
         * {
             margin: 0;
@@ -14,9 +28,81 @@
             font-family: Arial, sans-serif;
         }
 
+        /* ================= THEME ================= */
+
+        :root {
+            color-scheme: light;
+            --bg: #f5f7fb;
+            --surface: #ffffff;
+            --surface-2: #f9fafb;
+            --text: #1f2937;
+            --text-2: #4b5563;
+            --muted: #6b7280;
+            --border: var(--border);
+            --input-border: #d1d5db;
+            --input-bg: #ffffff;
+            --sidebar-bg: #111827;
+            --shadow: 0 2px 8px rgba(0,0,0,0.05);
+            --status-bg: #dcfce7;
+            --status-text: #166534;
+        }
+
+        html[data-theme="dark"] {
+            color-scheme: dark;
+            --bg: #0b1120;
+            --surface: #151d2e;
+            --surface-2: #1c2638;
+            --text: var(--border);
+            --text-2: #cbd5e1;
+            --muted: #94a3b8;
+            --border: #2a3548;
+            --input-border: #3b4a63;
+            --input-bg: #0f172a;
+            --sidebar-bg: #0f172a;
+            --sidebar-border: #2a3548;
+            --shadow: 0 2px 8px rgba(0,0,0,0.4);
+            --status-bg: #14532d;
+            --status-text: #bbf7d0;
+        }
+
         body {
-            background: #f5f7fb;
-            color: #1f2937;
+            background: var(--bg);
+            color: var(--text);
+            transition: background 0.2s, color 0.2s;
+        }
+
+        .theme-btn {
+            border: 1px solid var(--border);
+            background: var(--surface-2);
+            color: var(--text);
+            padding: 8px 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            white-space: nowrap;
+        }
+
+        .theme-btn:hover {
+            border-color: #2563eb;
+        }
+
+        /* SweetAlert popups + validation messages */
+
+        html[data-theme="dark"] .swal2-popup {
+            background: var(--surface);
+            color: var(--text);
+        }
+
+        html[data-theme="dark"] .swal2-title,
+        html[data-theme="dark"] .swal2-html-container {
+            color: var(--text);
+        }
+
+        label.error {
+            color: #ef4444;
+            font-size: 12px;
+            font-weight: 400;
+            margin-top: 5px;
         }
 
         /* ================= SIDEBAR ================= */
@@ -27,7 +113,8 @@
             top: 0;
             width: 240px;
             height: 100vh;
-            background: #111827;
+            background: var(--sidebar-bg);
+            border-right: 1px solid var(--sidebar-border, transparent);
             color: white;
             padding: 20px 16px;
             transition: 0.3s;
@@ -76,12 +163,12 @@
 
         .top-header {
             height: 70px;
-            background: white;
+            background: var(--surface);
             display: flex;
             align-items: center;
             justify-content: space-between;
             padding: 0 30px;
-            border-bottom: 1px solid #e5e7eb;
+            border-bottom: 1px solid var(--border);
         }
 
         .page-title {
@@ -129,14 +216,14 @@
         }
 
         .card {
-            background: white;
+            background: var(--surface);
             padding: 22px;
             border-radius: 10px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            box-shadow: var(--shadow);
         }
 
         .card h3 {
-            color: #6b7280;
+            color: var(--muted);
             font-size: 14px;
             margin-bottom: 10px;
         }
@@ -149,10 +236,10 @@
         /* ================= TABLE HEADER ================= */
 
         .table-container {
-            background: white;
+            background: var(--surface);
             border-radius: 10px;
             padding: 20px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            box-shadow: var(--shadow);
             overflow-x: auto;
         }
 
@@ -193,13 +280,13 @@
         td {
             padding: 14px 12px;
             text-align: left;
-            border-bottom: 1px solid #e5e7eb;
+            border-bottom: 1px solid var(--border);
         }
 
         th {
-            background: #f9fafb;
+            background: var(--surface-2);
             font-size: 14px;
-            color: #4b5563;
+            color: var(--text-2);
         }
 
         td {
@@ -210,8 +297,8 @@
             padding: 5px 10px;
             border-radius: 20px;
             font-size: 12px;
-            background: #dcfce7;
-            color: #166534;
+            background: var(--status-bg);
+            color: var(--status-text);
         }
 
         /* ================= ACTION BUTTONS ================= */
@@ -264,7 +351,7 @@
         }
 
         .modal-content {
-            background: white;
+            background: var(--surface);
             width: 100%;
             max-width: 450px;
             border-radius: 10px;
@@ -285,7 +372,7 @@
         .close {
             font-size: 25px;
             cursor: pointer;
-            color: #6b7280;
+            color: var(--muted);
         }
 
         .form-group {
@@ -303,7 +390,9 @@
         .form-group select {
             width: 100%;
             padding: 10px;
-            border: 1px solid #d1d5db;
+            border: 1px solid var(--input-border);
+            background: var(--input-bg);
+            color: var(--text);
             border-radius: 6px;
             outline: none;
         }
@@ -334,6 +423,7 @@
             display: none;
             background: none;
             border: none;
+            color: var(--text);
             font-size: 25px;
             cursor: pointer;
         }
@@ -445,6 +535,17 @@
             </div>
 
             <div class="admin-section">
+
+                <button
+                    type="button"
+                    class="theme-btn"
+                    id="themeToggleBtn"
+                    title="Toggle Dark / Light theme"
+                    onclick="toggleTheme()"
+                >
+                    <span id="themeToggleIcon">🌙</span>
+                    <span id="themeToggleLabel">Dark</span>
+                </button>
 
                 <span class="admin-name">
                     Admin: John Doe
@@ -1246,6 +1347,48 @@
         $("#activeUsers").text(count);
 
     }
+
+
+
+    // =====================================================
+    // THEME (DARK / LIGHT)
+    // =====================================================
+
+    function applyTheme(theme) {
+
+        const isDark = theme === "dark";
+
+        document.documentElement.setAttribute(
+            "data-theme",
+            isDark ? "dark" : "light"
+        );
+
+        // Button shows the theme you would switch to
+
+        $("#themeToggleIcon").text(isDark ? "☀️" : "🌙");
+
+        $("#themeToggleLabel").text(isDark ? "Light" : "Dark");
+
+    }
+
+    function toggleTheme() {
+
+        const next =
+            document.documentElement.getAttribute("data-theme") === "dark"
+            ? "light"
+            : "dark";
+
+        applyTheme(next);
+
+        try { localStorage.setItem("adminTheme", next); } catch (err) { }
+
+    }
+
+    // Sync the button with the theme set in <head>
+
+    applyTheme(
+        document.documentElement.getAttribute("data-theme")
+    );
 
 
 
